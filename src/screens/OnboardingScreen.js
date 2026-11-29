@@ -29,6 +29,7 @@ export default function OnboardingScreen({ firstRun = true, onFinish }) {
   const lastOffset = useRef(0);
   const last = index === SLIDES.length - 1;
   const compact = height < 700;
+  const compactWidth = width <= 360;
 
   const goTo = useCallback((next) => {
     setIndex(Math.min(Math.max(next, 0), SLIDES.length - 1));
@@ -95,7 +96,7 @@ export default function OnboardingScreen({ firstRun = true, onFinish }) {
                 showsVerticalScrollIndicator={false}
                 bounces={false}
               >
-                <View style={[styles.artFrame, { height: artHeight }]}>
+                <View style={[styles.artFrame, compactWidth ? styles.artFrameCompact : null, { height: artHeight }]}>
                   <Image
                     source={item.image}
                     style={styles.art}
@@ -107,7 +108,7 @@ export default function OnboardingScreen({ firstRun = true, onFinish }) {
                   <View style={styles.artBadge}><Text style={styles.artBadgeText}>{item.eyebrow}</Text></View>
                 </View>
                 <View style={styles.copy}>
-                  <Text style={styles.title} accessibilityRole="header">{item.title}</Text>
+                  <Text style={[styles.title, compactWidth ? styles.titleCompact : null]} accessibilityRole="header">{item.title}</Text>
                   <Text style={styles.subtitle}>{item.body}</Text>
                 </View>
                 <TutorialDemos demoId={item.demoId} />
@@ -136,7 +137,7 @@ export default function OnboardingScreen({ firstRun = true, onFinish }) {
               </Pressable>
             ))}
           </View>
-          <View style={styles.actions}>
+          <View style={[styles.actions, compactWidth ? styles.actionsCompact : null]}>
             <TextButton
               label={index > 0 ? 'Atrás' : (firstRun ? 'Omitir' : 'Cerrar')}
               tone="ghost"
@@ -147,7 +148,7 @@ export default function OnboardingScreen({ firstRun = true, onFinish }) {
               <TextButton label={firstRun ? 'Omitir' : 'Cerrar'} tone="ghost" onPress={onFinish} style={styles.skipAction} />
             ) : null}
             <PrimaryButton
-              label={last ? (firstRun ? 'Comenzar' : 'Listo') : 'Continuar'}
+              label={last ? (firstRun ? 'Finalizar' : 'Listo') : 'Continuar'}
               onPress={() => (last ? onFinish() : goTo(tutorialStepIndex(index, 1)))}
               style={styles.primaryAction}
             />
@@ -172,11 +173,13 @@ const styles = themedStyles({
   slideScroll: { flex: 1 },
   slide: { gap: spacing.md, paddingHorizontal: layout.gutter, paddingTop: spacing.sm, paddingBottom: spacing.lg },
   artFrame: { position: 'relative', overflow: 'hidden', borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.elevated },
+  artFrameCompact: { borderRadius: radius.lg },
   art: { width: '100%', height: '100%' },
   artBadge: { position: 'absolute', left: spacing.md, bottom: spacing.md, minHeight: 32, justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: radius.pill, backgroundColor: `${colors.background}e8`, borderWidth: 1, borderColor: colors.border },
   artBadgeText: { ...typography.overline, color: colors.accent },
   copy: { gap: spacing.xs },
   title: { ...typography.display, fontSize: 30, lineHeight: 36, color: colors.text },
+  titleCompact: { fontSize: 26, lineHeight: 32 },
   subtitle: { ...typography.subtitle, lineHeight: 21, color: colors.textSecondary },
   footer: { gap: spacing.sm, paddingHorizontal: layout.gutter },
   progress: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: spacing.xs },
@@ -184,6 +187,7 @@ const styles = themedStyles({
   progressBar: { width: 24, height: 5, borderRadius: radius.pill, backgroundColor: colors.surfacePlus },
   progressBarActive: { width: 38, backgroundColor: colors.accent },
   actions: { minHeight: 52, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.xs },
+  actionsCompact: { alignItems: 'stretch' },
   secondaryAction: { minHeight: 48, flex: 0, paddingHorizontal: spacing.sm },
   skipAction: { minHeight: 48, flex: 0, paddingHorizontal: spacing.xs },
   primaryAction: { minHeight: 48, flex: 1 },

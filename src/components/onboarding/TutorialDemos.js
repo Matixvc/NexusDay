@@ -32,18 +32,22 @@ function DemoPanel({ title, children }) {
 
 function WelcomeDemo() {
   return (
-    <DemoPanel title="Una vista rápida de tu jornada">
-      <View style={styles.previewRow}>
+    <DemoPanel title="Lo importante primero">
+      <View style={[styles.previewRow, styles.nowRow]}>
         <View style={styles.previewMark}><Icon name="clock" size={17} color={colors.accent} /></View>
         <View style={styles.flexCopy}>
-          <Text style={typography.label}>Próxima clase</Text>
-          <Text style={typography.caption}>09:30 · Diseño</Text>
+          <Text style={styles.nowLabel}>Ahora</Text>
+          <Text style={typography.label}>Diseño de interfaces</Text>
+          <Text style={typography.caption}>09:30–10:50 · Sala 204</Text>
         </View>
-        <Text style={styles.previewTag}>HOY</Text>
+        <Text style={styles.countdown}>32 min</Text>
       </View>
       <View style={styles.miniAgenda} accessible accessibilityLabel="Después: repasar apuntes a las 18 horas">
-        <View style={styles.miniLine} />
-        <Text style={typography.caption}>Después · Repasar apuntes · 18:00</Text>
+        <View style={[styles.miniLine, { backgroundColor: colors.amber }]} />
+        <View style={styles.flexCopy}>
+          <Text style={styles.afterLabel}>Después</Text>
+          <Text style={typography.caption}>Repasar apuntes · 18:00</Text>
+        </View>
       </View>
     </DemoPanel>
   );
@@ -81,6 +85,10 @@ function NotesDemo() {
   const [privateNote, setPrivateNote] = useState(false);
   return (
     <DemoPanel title="Prueba una checklist y la vista privada">
+      <View style={styles.noteKinds}>
+        <View style={styles.noteKind}><Icon name="note" size={15} color={colors.violet} /><Text style={styles.noteKindText}>NOTA</Text></View>
+        <View style={[styles.noteKind, styles.noteKindList]}><Icon name="check" size={15} color={colors.mint} /><Text style={[styles.noteKindText, { color: colors.mint }]}>LISTA</Text></View>
+      </View>
       <View style={styles.demoList}>
         {items.map((item) => (
           <Pressable
@@ -105,7 +113,7 @@ function NotesDemo() {
         accessibilityLabel="Activar vista privada de ejemplo"
         style={({ pressed }) => [styles.privacyRow, pressed ? styles.pressed : null]}
       >
-        <Icon name={privateNote ? 'lock' : 'unlock'} size={17} color={colors.accent} />
+        <Icon name={privateNote ? 'lock' : 'unlock'} size={17} color={privateNote ? colors.coral : colors.accent} />
         <View style={styles.flexCopy}>
           <Text style={typography.label}>Vista privada</Text>
           <Text style={typography.caption}>{privateNote ? 'Contenido oculto en la lista' : 'Vista de muestra sin protección'}</Text>
@@ -140,11 +148,17 @@ function CalendarDemo() {
           </Pressable>
         ))}
       </View>
+      <View style={styles.calendarLegend} accessible accessibilityLabel="Indicadores: evento violeta, clase menta y cumpleaños ámbar">
+        <LegendItem color={colors.violet} label="Evento" />
+        <LegendItem color={colors.mint} label="Clase" />
+        <LegendItem color={colors.amber} label="Cumpleaños" />
+      </View>
       {agenda.length ? (
         <View style={styles.demoList}>
           {agenda.map((item) => (
             <View key={item.id} style={styles.agendaRow}>
-          <Icon name={item.kind === 'birthday' ? 'birthdays' : 'calendar'} size={16} color={colors.accent} />
+              <View style={[styles.agendaAccent, { backgroundColor: item.kind === 'birthday' ? colors.amber : colors.violet }]} />
+              <Icon name={item.kind === 'birthday' ? 'birthdays' : 'calendar'} size={16} color={item.kind === 'birthday' ? colors.amber : colors.violet} />
               <Text style={[typography.small, styles.flexCopy]}>{item.title}</Text>
               <Text style={typography.caption}>{item.time}</Text>
             </View>
@@ -153,6 +167,10 @@ function CalendarDemo() {
       ) : <Text style={typography.caption}>Sin eventos de muestra en este día.</Text>}
     </DemoPanel>
   );
+}
+
+function LegendItem({ color, label }) {
+  return <View style={styles.legendItem}><View style={[styles.legendDot, { backgroundColor: color }]} /><Text style={typography.caption}>{label}</Text></View>;
 }
 
 function ThemeDemo() {
@@ -200,6 +218,10 @@ const styles = themedStyles({
   completeMark: { backgroundColor: colors.accentSoft },
   flexCopy: { flex: 1, minWidth: 0 },
   previewTag: { color: colors.accent, fontFamily: typography.overline.fontFamily, fontSize: 10, fontWeight: '800' },
+  nowRow: { borderLeftWidth: 3, borderLeftColor: colors.mint },
+  nowLabel: { ...typography.overline, color: colors.mint },
+  afterLabel: { ...typography.overline, color: colors.amber },
+  countdown: { ...typography.tabular, color: colors.mint },
   miniAgenda: { minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.sm },
   miniLine: { width: 3, height: 22, borderRadius: radius.pill, backgroundColor: colors.accent },
   checkButton: { minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill, backgroundColor: colors.accentSoft },
@@ -208,6 +230,10 @@ const styles = themedStyles({
   checkbox: { width: 22, height: 22, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: colors.borderStrong, borderRadius: 7 },
   checkboxDone: { borderColor: colors.accent, backgroundColor: colors.accent },
   completedText: { textDecorationLine: 'line-through', color: colors.textMuted },
+  noteKinds: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  noteKind: { minHeight: 32, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.sm, borderRadius: radius.pill, backgroundColor: colors.accentSoft },
+  noteKindList: { backgroundColor: colors.mintSoft },
+  noteKindText: { ...typography.overline, color: colors.violet },
   privacyRow: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.sm, borderRadius: radius.md, backgroundColor: colors.surfaceAlt },
   switchTrack: { width: 42, height: 24, justifyContent: 'center', padding: 3, borderRadius: radius.pill, backgroundColor: colors.surfacePlus },
   switchTrackActive: { backgroundColor: colors.accent },
@@ -219,7 +245,11 @@ const styles = themedStyles({
   dayTextSelected: { color: colors.accent },
   dayDot: { width: 5, height: 5, borderRadius: radius.pill, backgroundColor: 'transparent' },
   dayDotActive: { backgroundColor: colors.accent },
+  calendarLegend: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
+  legendItem: { minHeight: 28, flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  legendDot: { width: 7, height: 7, borderRadius: radius.pill },
   agendaRow: { minHeight: 38, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.xs },
+  agendaAccent: { width: 3, alignSelf: 'stretch', borderRadius: radius.pill },
   themeChoices: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.sm },
   themeChoice: { flex: 1, minHeight: 78, alignItems: 'center', justifyContent: 'center', gap: 4, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: spacing.xs },
   themeChoiceSelected: { borderColor: colors.accent, backgroundColor: colors.accentSoft },
