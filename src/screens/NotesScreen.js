@@ -57,7 +57,7 @@ import { timeInputError } from '../services/timeInput';
 /** Una nota nueva en blanco, con el modelo enriquecido (kind, items, tags). */
 const BLANK = () => ({ ...blankNote(colors.coral) });
 const EMPTY_NOTES_IMAGE = require('../../assets/nexusday-empty-notes.png');
-const NEX_U11_NOTES_IMAGE = require('../../assets/nex/u11/tutorial/tutorial-notes.jpg');
+const NEX_NOTES_EMPTY_IMAGE = require('../../assets/nex/notes/nex-notes-empty.jpg');
 
 const PRIVATE_NOTE_PLACEHOLDER = Object.freeze({
   title: 'Nota privada',
@@ -655,7 +655,7 @@ export default function NotesScreen({ navigation }) {
 
   const emptyContent = (
     <EmptyState
-      image={hasFilters ? undefined : surfaceId === 'nex' ? NEX_U11_NOTES_IMAGE : EMPTY_NOTES_IMAGE}
+      image={hasFilters ? undefined : surfaceId === 'nex' ? NEX_NOTES_EMPTY_IMAGE : EMPTY_NOTES_IMAGE}
       icon={hasFilters ? (activeFilter === 'private' ? 'lock' : 'search') : 'note'}
       title={hasFilters ? 'Nada coincide' : 'Todavía no hay notas'}
       hint={
@@ -1006,6 +1006,8 @@ const NoteRow = memo(function NoteRow({ note, grid, onOpen, onTogglePin, onDelet
   const isChecklist = displayNote.kind === NOTE_KINDS.checklist;
   const summary = isChecklist ? checklistSummary(displayNote.items) : null;
   const tags = Array.isArray(displayNote.tags) ? displayNote.tags : [];
+  const noteKindLabel = exposed ? (isChecklist ? 'Lista' : 'Nota') : 'Privada';
+  const noteAccessibilityLabel = `${noteKindLabel}. ${displayNote.title}${note.pinned ? '. Fijada' : ''}${summary ? `. ${summary.done} de ${summary.total} tareas completadas` : ''}`;
 
   return (
     <SwipeRow style={[styles.swipeRow, grid ? styles.swipeRowGrid : null]} leftAction={leftAction} rightAction={rightAction}>
@@ -1013,16 +1015,17 @@ const NoteRow = memo(function NoteRow({ note, grid, onOpen, onTogglePin, onDelet
         accent={displayNote.color}
         variant={exposed && note.pinned ? 'featured' : 'standard'}
         onPress={open}
-        accessibilityLabel={exposed ? undefined : 'Nota privada. Desbloquea para ver el contenido'}
-      accessibilityHint="Usa las acciones de accesibilidad para fijar o eliminar esta nota."
+        accessibilityLabel={exposed ? noteAccessibilityLabel : 'Nota privada. Desbloquea para ver el contenido'}
+        accessibilityHint="Usa las acciones de accesibilidad para fijar o eliminar esta nota."
         accessibilityActions={accessibilityActions}
         onAccessibilityAction={handleAccessibilityAction}
-        style={[styles.noteCard, exposed && note.pinned ? styles.noteCardPinned : null, grid ? styles.noteCardGrid : null]}
+        style={[styles.noteCard, isChecklist && exposed ? styles.noteCardChecklist : null, exposed && note.pinned ? styles.noteCardPinned : null, grid ? styles.noteCardGrid : null]}
       >
         <View style={styles.noteHeader}>
-          <Text style={[typography.bodyStrong, styles.noteTitle]} numberOfLines={2}>
-            {displayNote.title}
-          </Text>
+          <View style={[styles.noteKind, isChecklist && exposed ? styles.noteKindChecklist : null]} accessible={false} importantForAccessibility="no">
+            <Icon name={exposed && isChecklist ? 'checkCircle' : exposed ? 'note' : 'lock'} size={14} color={isChecklist && exposed ? colors.mint : colors.violet} />
+            <Text style={[styles.noteKindLabel, isChecklist && exposed ? styles.noteKindLabelChecklist : null]}>{noteKindLabel}</Text>
+          </View>
           {note.private ? (
             <View style={styles.privateBadge}>
               <Icon name="lock" size={13} color={colors.warning} />
@@ -1035,6 +1038,9 @@ const NoteRow = memo(function NoteRow({ note, grid, onOpen, onTogglePin, onDelet
             </View>
           ) : null}
         </View>
+        <Text style={[typography.bodyStrong, styles.noteTitle]} numberOfLines={grid ? 3 : 2}>
+          {displayNote.title}
+        </Text>
 
         {isChecklist && Array.isArray(displayNote.items) && displayNote.items.length ? (
           <View style={styles.checkList}>
@@ -1055,7 +1061,7 @@ const NoteRow = memo(function NoteRow({ note, grid, onOpen, onTogglePin, onDelet
 
         {tags.length ? (
           <View style={styles.tagRow}>
-            {tags.map((tag) => <Pill key={tag} label={tag} />)}
+            {tags.slice(0, grid ? 2 : 4).map((tag) => <Pill key={tag} label={tag} />)}
           </View>
         ) : null}
 
@@ -1179,6 +1185,11 @@ const styles = themedStyles({
   gridRowWrap: { flexDirection: 'row', gap: spacing.sm, width: '100%', justifyContent: 'space-between' },
   swipeRowGrid: { marginBottom: spacing.sm, width: '48%', flexGrow: 1 },
   noteCardGrid: { height: '100%' },
+  noteCardChecklist: { borderColor: colors.mint },
+  noteKind: { minHeight: 28, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.sm, borderRadius: radius.pill, backgroundColor: colors.violetSoft },
+  noteKindChecklist: { backgroundColor: colors.mintSoft },
+  noteKindLabel: { ...typography.overline, color: colors.violet },
+  noteKindLabelChecklist: { color: colors.mint },
 
   // Etiquetas de la tarjeta.
   tagRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginTop: 2 },
@@ -1235,8 +1246,8 @@ const styles = themedStyles({
   pressed: { opacity: 0.68 },
 
   swipeRow: { marginBottom: spacing.md },
-  noteCard: { gap: spacing.md, borderRadius: radius.xl, paddingVertical: spacing.lg, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.elevated, shadowColor: '#000', shadowOpacity: 0.14, shadowRadius: 10, shadowOffset: { width: 0, height: 5 }, elevation: 2 },
-  noteCardPinned: { borderWidth: 1.5, borderColor: colors.accent },
+  noteCard: { gap: spacing.md, borderRadius: radius.xl, paddingVertical: spacing.lg, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.elevated },
+  noteCardPinned: { borderWidth: 1.5, borderColor: colors.amber, backgroundColor: colors.amberSoft },
   noteHeader: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
   noteTitle: { flex: 1, fontSize: 16, lineHeight: 22 },
   noteBody: { lineHeight: 22, fontSize: 14 },

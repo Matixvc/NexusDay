@@ -77,13 +77,13 @@ assert.ok(/suspendedActivities\.length \? 'suspended'/.test(dashboardService) &&
 assert.match(notesPresentation, /filterDiscoverableRecords\(notes\)/, 'Las tarjetas y recuentos de notas deben derivarse del conjunto público.');
 assert.match(notes, /canExposeInList\(note\)/, 'La lista de notas debe conservar la barrera para registros privados.');
 assert.ok(/nexusday-empty-notes\.png/.test(notes), 'Las notas vacías deben mostrar una ilustración local.');
-assert.match(notes, /surfaceId === 'nex' \? NEX_U11_NOTES_IMAGE : EMPTY_NOTES_IMAGE/, 'Solo Nex debe mostrar la nueva ilustración de notas vacías; los otros temas conservan su arte actual.');
+assert.match(notes, /surfaceId === 'nex' \? NEX_NOTES_EMPTY_IMAGE : EMPTY_NOTES_IMAGE/, 'Solo Nex debe mostrar la ilustración dedicada de notas vacías; los otros temas conservan su arte actual.');
 assert.match(notes, /exposed && note\.pinned \? styles\.noteCardPinned/, 'El marco Nex destacado solo puede aplicarse a notas fijadas públicas.');
-assert.match(notes, /NEX_U11_NOTES_IMAGE = require\('\.\.\/\.\.\/assets\/nex\/u11\/tutorial\/tutorial-notes\.jpg'\)/, 'La pantalla de Notas debe usar el nuevo recurso Nex local para el estado vacío.');
+assert.match(notes, /NEX_NOTES_EMPTY_IMAGE = require\('\.\.\/\.\.\/assets\/nex\/notes\/nex-notes-empty\.jpg'\)/, 'La pantalla de Notas debe usar el recurso Nex dedicado para el estado vacío.');
 assert.match(calendar, /birthday(?:s|Date|Occurs|Key)?/i, 'El calendario debe conservar la integración de cumpleaños.');
 assert.ok(/nexusday-empty-calendar\.png/.test(calendar), 'El calendario debe mostrar una ilustración local cuando el día está vacío.');
-assert.match(calendar, /surfaceMode\.id === 'nex'[\s\S]*?NEX_MONTH_ART/, 'La identidad Nex debe usar arte local en la vista mensual.');
-assert.match(calendar, /filter === 'birthdays' \? NEX_BIRTHDAY_IMAGE : NEX_U11_CALENDAR_IMAGE/, 'El estado vacío debe usar ilustraciones Nex sin fechas ficticias.');
+assert.match(calendar, /styles\.selectedDateSummary/, 'La vista mensual debe priorizar la fecha seleccionada sin una ilustración decorativa persistente.');
+assert.match(calendar, /filter === 'birthdays' \? NEX_BIRTHDAY_IMAGE : NEX_CALENDAR_EMPTY_IMAGE/, 'El estado vacío debe usar ilustraciones Nex dedicadas sin fechas ficticias.');
 assert.match(home, /surfaceId === 'nex'[\s\S]*?NEX_HOME_ART[\s\S]*?SCHEDULE_ART/, 'Inicio debe integrar ilustraciones originales solo en Nex.');
 assert.match(home, /data\.dayState === 'free' \? FREE_DAY_ART/, 'La ilustración debe distinguir el día libre de una agenda activa.');
 assert.ok(/createNativeStackNavigator/.test(navigation), 'Las rutas secundarias deben vivir en una pila independiente.');

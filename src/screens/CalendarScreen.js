@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Image, Pressable, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { Calendar, LocaleConfig } from 'react-native-calendars';
 import { themedStyles, calendarTheme, colors, radius, spacing, typography } from '../theme/theme';
 import { useAppData } from '../context/AppDataContext';
@@ -19,7 +19,6 @@ import {
   Pill,
   PrimaryButton,
   Screen,
-  SectionTitle,
   TextButton,
 } from '../components/ui/primitives';
 import { ColorPicker, PickerTrigger, TextArea, TextField } from '../components/ui/inputs';
@@ -66,8 +65,8 @@ const BLANK = () => ({
 });
 const EMPTY_CALENDAR_IMAGE = require('../../assets/nexusday-empty-calendar.png');
 const NEX_BIRTHDAY_IMAGE = require('../../assets/nex/calendar/nex-birthday.jpg');
-const NEX_U11_CALENDAR_IMAGE = require('../../assets/nex/u11/tutorial/tutorial-calendar.jpg');
-const NEX_MONTH_ART = require('../../assets/nex/u11/backgrounds/nex-eclipse.jpg');
+const NEX_CALENDAR_EMPTY_IMAGE = require('../../assets/nex/calendar/nex-calendar-empty.jpg');
+const CALENDAR_KIND_COLORS = { event: colors.violet, class: colors.mint, birthday: colors.amber };
 
 LocaleConfig.locales.nexusEs = {
   monthNames: MONTHS.map((name) => `${name[0].toUpperCase()}${name.slice(1)}`),
@@ -132,7 +131,7 @@ export default function CalendarScreen({ navigation }) {
         birthdays,
         year: Number(visibleMonth.slice(0, 4)),
         filter,
-        colors: { event: colors.violet, birthday: colors.amber },
+        colors: { event: CALENDAR_KIND_COLORS.event, birthday: CALENDAR_KIND_COLORS.birthday },
       }),
     [birthdays, events, filter, visibleMonth],
   );
@@ -414,7 +413,7 @@ export default function CalendarScreen({ navigation }) {
         headerRight={<HeaderIconButton icon="settings" label="Abrir Ajustes" onPress={() => navigation.navigate('Ajustes')} />}
       >
         {showPermissionCard ? (
-          <Card accent={colors.warning}>
+          <Card style={styles.permissionCard}>
             <Text style={typography.bodyStrong}>
               {permission.canAskAgain ? 'Activa los recordatorios' : 'Recordatorios bloqueados'}
             </Text>
@@ -449,15 +448,13 @@ export default function CalendarScreen({ navigation }) {
             onTouchEnd={endCalendarTouch}
             onTouchCancel={cancelCalendarTouch}
           >
-            <View style={styles.monthFocus}>
+            <View style={[styles.monthFocus, styles.selectedDateSummary]}>
               <View style={styles.monthFocusCopy}>
-                <Text style={styles.monthFocusKicker}>FECHA EN FOCO</Text>
+                <Text style={styles.monthFocusKicker}>FECHA SELECCIONADA</Text>
                 <Text style={styles.monthFocusDate} accessibilityLabel={formatDateLong(selected)}>{formatDateShort(selected)}</Text>
                 <Text style={typography.caption}>{dayTimeline.length} {dayTimeline.length === 1 ? 'elemento' : 'elementos'} en agenda</Text>
               </View>
-              {surfaceMode.id === 'nex' ? (
-                <Image source={NEX_MONTH_ART} style={styles.monthArtwork} resizeMode="cover" accessible={false} importantForAccessibility="no" />
-              ) : null}
+              <Pill label={selected === today ? 'Hoy' : 'En foco'} tone={selected === today ? 'success' : 'accent'} />
             </View>
             <View style={styles.monthToolbar}>
               <Pressable
@@ -497,11 +494,11 @@ export default function CalendarScreen({ navigation }) {
               style={styles.calendar}
             />
             <View style={styles.legend}>
-              {filter === 'all' || filter === 'events' ? <LegendItem color={colors.accent} label="Eventos" /> : null}
+              {filter === 'all' || filter === 'events' ? <LegendItem color={CALENDAR_KIND_COLORS.event} label="Eventos" /> : null}
+              {filter === 'all' || filter === 'classes' ? <LegendItem color={CALENDAR_KIND_COLORS.class} label="Clases" /> : null}
               {filter === 'all' || filter === 'birthdays' ? (
-                <LegendItem color={colors.warning} label="Cumpleaños" />
+                <LegendItem color={CALENDAR_KIND_COLORS.birthday} label="Cumpleaños" />
               ) : null}
-              {filter === 'classes' ? <Text style={typography.caption}>Las clases aparecen en la agenda diaria.</Text> : null}
             </View>
           </View>
         </Card>
@@ -521,16 +518,18 @@ export default function CalendarScreen({ navigation }) {
           <TextButton label="Hoy" tone="ghost" onPress={goToday} />
         </View>
 
-        <SectionTitle
-          title={`Agenda · ${formatDateShort(selected)}`}
-          count={dayTimeline.length}
-          variant="editorial"
-        />
+        <View style={styles.agendaHeading}>
+          <View style={styles.agendaHeadingCopy}>
+            <Text style={typography.h2} accessibilityRole="header">Agenda del día</Text>
+            <Text style={typography.caption}>{formatDateLong(selected)}</Text>
+          </View>
+          <Pill label={`${dayTimeline.length}`} tone={dayTimeline.length ? 'accent' : 'neutral'} />
+        </View>
 
         {dayTimeline.length === 0 ? (
           <EmptyState
             image={surfaceMode.id === 'nex'
-              ? filter === 'birthdays' ? NEX_BIRTHDAY_IMAGE : NEX_U11_CALENDAR_IMAGE
+              ? filter === 'birthdays' ? NEX_BIRTHDAY_IMAGE : NEX_CALENDAR_EMPTY_IMAGE
               : EMPTY_CALENDAR_IMAGE}
             icon="calendar"
             title={emptyAgenda.title}
@@ -753,7 +752,7 @@ function TimelineRow({ item, onPress, isLast }) {
   const isClass = item.kind === 'class';
   const isBirthday = item.kind === 'birthday';
   const category = item.kind === 'event' && item.category ? categoryOf(item.category) : null;
-  const tint = item.color || colors.accent;
+  const tint = isClass ? CALENDAR_KIND_COLORS.class : isBirthday ? CALENDAR_KIND_COLORS.birthday : CALENDAR_KIND_COLORS.event;
   const detail = isClass
     ? item.detail || 'Clase'
     : isBirthday
@@ -777,12 +776,12 @@ function TimelineRow({ item, onPress, isLast }) {
         <View style={styles.timelineTitleRow}>
           {isBirthday && item.emoji ? <Text style={styles.birthdayEmoji} accessible={false}>{item.emoji}</Text> : null}
           <Text style={typography.bodyStrong} numberOfLines={2}>{item.title}</Text>
-          {isClass ? <Pill label="Clase" /> : null}
+          {isClass ? <Pill label="Clase" tone="success" /> : null}
           {isBirthday ? <Pill label="Anual" tone="warning" /> : null}
           {category ? <Pill label={category.label} tone="accent" /> : null}
         </View>
         {detail ? (
-          <Text style={[typography.small, styles.timelineDetail]} numberOfLines={1}>
+          <Text style={[typography.small, styles.timelineDetail]}>
             {detail}
           </Text>
         ) : isBirthday ? <Text style={[typography.caption, styles.timelineDetail]}>Cumpleaños · {timeRange}</Text> : null}
@@ -816,6 +815,7 @@ const styles = themedStyles({
   bannerText: { marginTop: 4, lineHeight: 18 },
   bannerActions: { marginTop: spacing.md, flexDirection: 'row' },
   bannerButton: { flex: 0, alignSelf: 'flex-start', paddingHorizontal: spacing.xl },
+  permissionCard: { backgroundColor: colors.warningSoft, borderColor: colors.warning, gap: spacing.xs },
   noticeRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   filterBar: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, padding: spacing.xs, borderRadius: radius.lg, backgroundColor: colors.surfaceAlt, borderWidth: 1, borderColor: colors.border },
   filters: { flex: 1, minWidth: 0 },
@@ -823,16 +823,16 @@ const styles = themedStyles({
   calendarCard: { paddingVertical: spacing.md, marginBottom: 0 },
   calendarCardCompact: { marginHorizontal: -spacing.md, paddingHorizontal: 0, borderRadius: radius.lg },
   calendarTouchArea: { gap: spacing.sm },
-  monthFocus: { minHeight: 88, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.lg, backgroundColor: colors.editorialSurface, borderWidth: 1, borderColor: colors.borderStrong },
+  monthFocus: { minHeight: 88, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.lg, backgroundColor: colors.editorialSurface, borderWidth: 1, borderColor: colors.borderStrong },
+  selectedDateSummary: { borderColor: colors.violet },
   monthFocusCopy: { flex: 1, minWidth: 0, gap: spacing.xs },
   monthFocusKicker: { ...typography.overline, color: colors.accent, letterSpacing: 1 },
   monthFocusDate: { ...typography.h2, color: colors.text, textTransform: 'capitalize' },
-  monthArtwork: { width: 92, height: 72, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border },
   monthToolbar: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.xs },
   monthButton: { width: 48, height: 48, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceAlt, borderWidth: 1, borderColor: colors.border },
   monthTitle: { flex: 1, textAlign: 'center', ...typography.h2, textTransform: 'capitalize' },
   calendar: { width: '100%', backgroundColor: 'transparent' },
-  legend: { minHeight: 32, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: spacing.lg, paddingTop: spacing.xs },
+  legend: { minHeight: 32, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: spacing.md, paddingTop: spacing.xs },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   destructiveSection: { gap: spacing.sm, padding: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.danger, backgroundColor: colors.dangerSoft },
   destructiveCopy: { gap: spacing.xs },
@@ -846,7 +846,9 @@ const styles = themedStyles({
 
   // Línea de tiempo del día.
   timeline: { gap: 0 },
-  timelinePressable: { minHeight: 68, justifyContent: 'center' },
+  agendaHeading: { minHeight: 64, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md },
+  agendaHeadingCopy: { flex: 1, minWidth: 180, gap: spacing.xs },
+  timelinePressable: { minHeight: 72, justifyContent: 'center' },
   timelineRow: { flexDirection: 'row', gap: spacing.md, alignItems: 'stretch', paddingTop: spacing.sm },
   timelineTimeCol: { width: 50, alignItems: 'flex-end', paddingTop: 2, gap: 2 },
   timelineTime: { fontSize: 14, fontWeight: '700', color: colors.text },
