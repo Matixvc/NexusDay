@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { themedStyles, colors, radius, spacing, typography } from '../theme/theme';
+import { themedStyles, colors, currentSurface, radius, spacing, typography } from '../theme/theme';
 import { useAppData } from '../context/AppDataContext';
 import { navigateToRoute } from '../navigation/navigateToRoute';
 import { useFocusId } from '../hooks/useFocusId';
@@ -45,6 +45,15 @@ const BLANK = () => ({
 });
 
 const ALARM_LABELS = new Map([[15, '15 min'], [30, '30 min'], [60, '1 h'], [120, '2 h']]);
+const NEX_SCHEDULE_FREE_DAY_ART = require('../../assets/nex/schedule/nex-schedule-free-day.jpg');
+
+const SCHEDULE_STATES = {
+  current: { label: 'En curso', tone: 'success' },
+  upcoming: { label: 'Próxima', tone: 'warning' },
+  completed: { label: 'Completada', tone: 'neutral' },
+  suspended: { label: 'Suspendida hoy', tone: 'warning' },
+  scheduled: { label: 'Programada', tone: 'outline' },
+};
 
 function alarmLeadLabel(value) {
   if (value == null || value === -1) return 'Desactivada';
@@ -58,6 +67,21 @@ function durationOf(activity) {
 function minutesOf(value) {
   const [hour, minute] = value.split(':').map(Number);
   return (hour || 0) * 60 + (minute || 0);
+}
+
+function scheduleStatus(item, isToday, nowMinutes, suspended) {
+  if (suspended) return 'suspended';
+  if (!isToday) return 'scheduled';
+  const start = minutesOf(item.start);
+  const end = minutesOf(item.end);
+  if (nowMinutes >= end) return 'completed';
+  if (nowMinutes >= start) return 'current';
+  return 'upcoming';
+}
+
+function scheduleEntryLabel(item, status) {
+  const state = SCHEDULE_STATES[status]?.label || SCHEDULE_STATES.scheduled.label;
+  return `${state}. ${item.title}. ${formatTime(item.start)} a ${formatTime(item.end)}${item.location ? `. ${item.location}` : ''}`;
 }
 
 export default function ScheduleScreen({ navigation, route }) {
@@ -118,6 +142,8 @@ export default function ScheduleScreen({ navigation, route }) {
     const rest = diff % 60;
     return rest ? `en ${hours} h ${rest} min` : `en ${hours} h`;
   }, [upcoming]);
+  const now = new Date();
+  const nowMinutes = now.getHours() * 60 + now.getMinutes();
 
   const refreshExactPermission = useCallback(async () => {
     const result = await getExactAlarmPermission();
@@ -352,7 +378,7 @@ export default function ScheduleScreen({ navigation, route }) {
         {isToday && upcoming && upcomingIn ? (
           <Card accent={upcoming.color}>
             <Text style={typography.overline}>Siguiente</Text>
-            <Text style={[typography.title, styles.upcomingTitle]} numberOfLines={1}>
+            <Text style={[typography.title, styles.upcomingTitle]}>
               {upcoming.title}
             </Text>
             <Text style={typography.small}>
@@ -373,24 +399,43 @@ export default function ScheduleScreen({ navigation, route }) {
 
         {dayActivities.length === 0 ? (
           <EmptyState
-            emoji="🗓️"
+            image={currentSurface().id === 'nex' ? NEX_SCHEDULE_FREE_DAY_ART : undefined}
+            icon="schedule"
             title={`Nada el ${dayLabel.toLowerCase()}`}
             hint="Agrega una materia, un turno o un entrenamiento y se repite todas las semanas en este día."
           />
         ) : (
-          dayActivities.map((item) => {
+          <View style={styles.scheduleTimeline}>
+          {dayActivities.map((item, index) => {
             const sessionKey = sessionDateKey(item.day);
             const isSuspended = Boolean(item.suspended?.[sessionKey]);
+            const status = scheduleStatus(item, isToday, nowMinutes, isSuspended);
+            const statusMeta = SCHEDULE_STATES[status];
+            const markerColor = status === 'current' || status === 'completed'
+              ? colors.mint
+              : status === 'upcoming' || status === 'suspended'
+                ? colors.amber
+                : item.color || colors.violet;
             return (
+              <View key={item.id} style={styles.scheduleEntry}>
+                <View style={styles.scheduleRail} accessible={false} importantForAccessibility="no">
+                  {index ? <View style={styles.scheduleLineTop} /> : null}
+                  <View style={[styles.scheduleNode, { backgroundColor: markerColor }]} />
+                  {index < dayActivities.length - 1 ? <View style={styles.scheduleLineBottom} /> : null}
+                </View>
               <Card
-                key={item.id}
-                accent={item.color}
+                variant={status === 'current' ? 'featured' : 'standard'}
                 onPress={() => {
                   tapHaptic();
                   setHubId(item.id);
                 }}
-                dimmed={isSuspended}
-                style={styles.activityCard}
+                accessibilityLabel={scheduleEntryLabel(item, status)}
+                accessibilityHint="Abre las acciones y la edición de esta actividad."
+                style={[
+                  styles.activityCard,
+                  status === 'completed' ? styles.activityCardCompleted : null,
+                  status === 'suspended' ? styles.activityCardSuspended : null,
+                ]}
               >
                 <View style={styles.activityRow}>
                   <View style={styles.timeColumn}>
@@ -400,16 +445,16 @@ export default function ScheduleScreen({ navigation, route }) {
                     </Text>
                   </View>
                   <View style={styles.activityBody}>
-                    <Text style={typography.bodyStrong} numberOfLines={2}>
-                      {item.title}
-                    </Text>
-                    <Text style={[typography.small, styles.meta]} numberOfLines={1}>
+                    <View style={styles.activityHeading}>
+                      <Text style={typography.bodyStrong} accessibilityRole="header">{item.title}</Text>
+                      <Pill label={statusMeta.label} tone={statusMeta.tone} />
+                    </View>
+                    <Text style={[typography.small, styles.meta]}>
                       {formatDuration(Math.max(0, durationOf(item)))}
                       {item.location ? ` · ${item.location}` : ''}
                     </Text>
                     {isSuspended ? (
                       <View style={styles.suspendedRow}>
-                        <Pill label="Suspendida hoy" tone="warning" />
                         <TextButton
                           label="Reactivar"
                           tone="ghost"
@@ -420,8 +465,10 @@ export default function ScheduleScreen({ navigation, route }) {
                   </View>
                 </View>
               </Card>
+              </View>
             );
-          })
+          })}
+          </View>
         )}
       </Screen>
 
@@ -679,11 +726,20 @@ const styles = themedStyles({
   noticeRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   upcomingTitle: { marginTop: 2 },
   activityCard: { paddingVertical: spacing.md },
-  activityRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
-  timeColumn: { width: 52, gap: 2 },
+  activityCardCompleted: { backgroundColor: colors.mintSoft, borderColor: colors.mint },
+  activityCardSuspended: { backgroundColor: colors.warningSoft, borderColor: colors.warning },
+  scheduleTimeline: { gap: 0 },
+  scheduleEntry: { flexDirection: 'row', alignItems: 'stretch', minWidth: 0 },
+  scheduleRail: { width: 24, alignItems: 'center', position: 'relative' },
+  scheduleNode: { position: 'absolute', top: spacing.xl, width: 12, height: 12, borderRadius: radius.pill, borderWidth: 2, borderColor: colors.background, zIndex: 2 },
+  scheduleLineTop: { position: 'absolute', top: 0, bottom: '50%', width: 2, backgroundColor: colors.borderStrong },
+  scheduleLineBottom: { position: 'absolute', top: '50%', bottom: 0, width: 2, backgroundColor: colors.borderStrong },
+  activityRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: spacing.lg },
+  activityHeading: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
+  timeColumn: { width: 64, gap: 2 },
   timeValue: { fontSize: 14.5, fontWeight: '700', color: colors.text },
   timeMuted: { fontSize: 12.5, fontWeight: '500', color: colors.textMuted },
-  activityBody: { flex: 1, gap: 3 },
+  activityBody: { flex: 1, minWidth: 150, gap: spacing.xs },
   meta: { fontSize: 12.5 },
   suspendedRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: 2 },
   alarmBlock: { gap: spacing.sm, backgroundColor: colors.surfaceAlt, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: spacing.md },

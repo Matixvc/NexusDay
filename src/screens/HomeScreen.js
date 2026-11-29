@@ -210,7 +210,7 @@ export default function HomeScreen({ navigation }) {
             onManageRoutines={goToRoutines}
           />
 
-          <Card variant="featured" style={[styles.organizeCard, surfaceId === 'nex' ? styles.organizeCardNex : null]} accessibilityLabel="Organizar mi día">
+          <Card variant="tinted" style={styles.organizeCard} accessibilityLabel="Organizar mi día">
             <Text style={[typography.title, styles.organizeTitle]}>Organizar mi día</Text>
             <Text style={[typography.small, styles.organizeHint]}>Añade lo que dará forma a tus próximos días.</Text>
             <View style={styles.organizeActions}>
@@ -224,7 +224,7 @@ export default function HomeScreen({ navigation }) {
           ) : null}
 
           {showPermissionCard ? (
-            <Card accent={colors.warning}>
+            <Card style={styles.permissionCard}>
               <Text style={typography.bodyStrong}>
                 {permission.canAskAgain ? 'Activa los avisos' : 'Avisos bloqueados'}
               </Text>
@@ -260,10 +260,10 @@ const styles = themedStyles({
   bannerText: { marginTop: 4, lineHeight: 18 },
   bannerActions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm, marginTop: spacing.md },
   bannerButton: { flex: 0, alignSelf: 'flex-start', paddingHorizontal: spacing.xl },
-  organizeCard: { borderColor: colors.violet, paddingVertical: spacing.lg, shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 3 },
-  organizeCardNex: { shadowOpacity: 0, shadowRadius: 0, elevation: 0 },
+  organizeCard: { paddingVertical: spacing.lg },
   organizeTitle: { color: colors.text },
   organizeHint: { marginTop: spacing.xs, maxWidth: 360 },
   organizeActions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.md },
   organizeButton: { flexGrow: 1, flexBasis: 150 },
+  permissionCard: { backgroundColor: colors.warningSoft, borderColor: colors.warning, gap: spacing.xs },
 });

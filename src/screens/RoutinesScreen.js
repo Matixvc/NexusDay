@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { usePreventRemove } from '@react-navigation/native';
 import { AccessibilityInfo, Image, Keyboard, Pressable, Text, TextInput, View } from 'react-native';
-import { Screen, Card, Button, Chip, Pill, SectionTitle, TextButton } from '../components/ui/primitives';
+import { Screen, Card, Button, Chip, LoadingState, Pill, SectionTitle, TextButton } from '../components/ui/primitives';
 import { ConfirmSheet, Sheet } from '../components/ui/Sheet';
 import { Switch } from '../components/ui/Switch';
 import { Icon } from '../components/Icon';
@@ -250,87 +250,70 @@ export default function RoutinesScreen({ navigation, route }) {
         {form ? (
           <Card style={styles.editor}>
             <SectionTitle title={form.id ? 'Editar rutina' : 'Nueva rutina'} variant="editorial" />
-            <Text style={typography.label}>Nombre *</Text>
-            <TextInput
-              ref={nameRef}
-              value={form.name}
-              onChangeText={(name) => patchForm({ name })}
-              placeholder="Ej. Estudio personal"
-              placeholderTextColor={colors.textMuted}
-              maxLength={70}
-              returnKeyType="next"
-              onSubmitEditing={() => descriptionRef.current?.focus()}
-              accessibilityLabel="Nombre obligatorio de la rutina"
-              style={styles.input}
-            />
-            <Text style={typography.label}>Descripción (opcional)</Text>
-            <TextInput
-              value={form.description}
-              onChangeText={(description) => patchForm({ description })}
-              placeholder="Un detalle que te ayude a reconocerla"
-              placeholderTextColor={colors.textMuted}
-              maxLength={160}
-              accessibilityLabel="Descripción opcional"
-              style={[styles.input, styles.multiline]}
-              multiline
-              ref={descriptionRef}
-              returnKeyType="next"
-              onSubmitEditing={() => startTimeRef.current?.focus()}
-            />
-            <Text style={typography.label}>Se repite</Text>
-            <View style={styles.chips}>
-              {WEEKDAYS.map((day, index) => {
-                const selected = form.weekdays.includes(index);
-                return <Chip key={day.short} label={day.short} selected={selected} onPress={() => patchForm({ weekdays: selected ? form.weekdays.filter((value) => value !== index) : [...form.weekdays, index].sort((a, b) => a - b) })} accessibilityLabel={`${day.long}${selected ? ', seleccionado' : ''}`} />;
-              })}
-            </View>
-            <Text style={typography.label}>Horario (opcional)</Text>
-            <View style={styles.timeRow}>
-              <View style={styles.timeField}><TextInput ref={startTimeRef} value={form.startTime} onChangeText={(startTime) => patchForm({ startTime })} placeholder="Inicio HH:MM" placeholderTextColor={colors.textMuted} keyboardType="numbers-and-punctuation" maxLength={5} returnKeyType="next" onSubmitEditing={() => endTimeRef.current?.focus()} accessibilityLabel="Hora de inicio opcional, formato 24 horas" style={[styles.input, styles.timeInput]} />{startTimeError ? <Text accessibilityRole="alert" style={styles.fieldError}>{startTimeError}</Text> : null}</View>
-              <View style={styles.timeField}><TextInput ref={endTimeRef} value={form.endTime} onChangeText={(endTime) => patchForm({ endTime })} placeholder="Término HH:MM" placeholderTextColor={colors.textMuted} keyboardType="numbers-and-punctuation" maxLength={5} returnKeyType={form.alarmEnabled ? 'next' : 'done'} onSubmitEditing={() => form.alarmEnabled && !ALARM_LEAD_PRESETS.includes(form.alarmLeadMinutes) ? customAlarmRef.current?.focus() : Keyboard.dismiss()} accessibilityLabel="Hora de término opcional, formato 24 horas" style={[styles.input, styles.timeInput]} />{endTimeError ? <Text accessibilityRole="alert" style={styles.fieldError}>{endTimeError}</Text> : null}</View>
-            </View>
-            <View style={styles.alarmBlock}>
-              <View style={styles.alarmHeading}>
-                <View style={styles.alarmCopy}>
-                  <Text style={typography.bodyStrong}>Alarma</Text>
-                  <Text style={typography.caption}>Sonido y vibración antes de la próxima rutina.</Text>
-                </View>
-                <Switch value={form.alarmEnabled} onValueChange={toggleAlarm} label="Activar alarma de rutina" hideLabel />
+            <View style={styles.editorSection}>
+              <SectionTitle title="Identidad" />
+              <Text style={typography.label}>Nombre *</Text>
+              <TextInput ref={nameRef} value={form.name} onChangeText={(name) => patchForm({ name })} placeholder="Ej. Estudio personal" placeholderTextColor={colors.textMuted} maxLength={70} returnKeyType="next" onSubmitEditing={() => descriptionRef.current?.focus()} accessibilityLabel="Nombre obligatorio de la rutina" style={styles.input} />
+              <Text style={typography.label}>Descripción (opcional)</Text>
+              <TextInput value={form.description} onChangeText={(description) => patchForm({ description })} placeholder="Un detalle que te ayude a reconocerla" placeholderTextColor={colors.textMuted} maxLength={160} accessibilityLabel="Descripción opcional" style={[styles.input, styles.multiline]} multiline ref={descriptionRef} returnKeyType="next" onSubmitEditing={() => startTimeRef.current?.focus()} />
+              <Text style={typography.label}>Icono</Text>
+              <View style={styles.colors}>
+                {ROUTINE_ICONS.map((icon) => (
+                  <Pressable key={icon} onPress={() => patchForm({ icon })} accessibilityRole="radio" accessibilityState={{ checked: form.icon === icon }} accessibilityLabel={`Icono ${icon}`} style={[styles.iconChoice, form.icon === icon ? styles.iconSelected : null]}>
+                    <Icon name={icon} size={20} color={form.icon === icon ? colors.accent : colors.textSecondary} />
+                  </Pressable>
+                ))}
               </View>
-              {form.alarmEnabled ? (
-                <>
-                  <Text style={[typography.caption, exactAlarmPermission.granted ? styles.exactStatus : styles.approximateStatus]}>
-                    {exactAlarmPermission.granted ? 'Alarma exacta permitida por Android.' : 'Aviso aproximado: Android puede entregarlo con retraso.'}
-                  </Text>
-                  <View style={styles.chips}>
-                    {ALARM_LEAD_PRESETS.map((minutes) => (
-                      <Chip key={minutes} label={ALARM_LABELS.get(minutes)} selected={form.alarmLeadMinutes === minutes} onPress={() => patchForm({ alarmLeadMinutes: minutes, customAlarmLead: '' })} />
-                    ))}
-                    <Chip label="Personalizada" selected={!ALARM_LEAD_PRESETS.includes(form.alarmLeadMinutes)} onPress={() => {
-                      const custom = normalizeAlarmLead(form.customAlarmLead) || 45;
-                      patchForm({ alarmLeadMinutes: custom, customAlarmLead: String(custom) });
-                    }} />
+              <Text style={typography.label}>Color</Text>
+              <View style={styles.colors}>
+                {palette.slice(0, 6).map((color) => (
+                  <Pressable key={color} onPress={() => patchForm({ color })} accessibilityRole="radio" accessibilityState={{ checked: form.color === color }} accessibilityLabel={`Color ${color}`} style={[styles.swatch, { backgroundColor: color }, form.color === color ? styles.swatchSelected : null]} />
+                ))}
+              </View>
+            </View>
+
+            <View style={styles.editorSection}>
+              <SectionTitle title="Frecuencia" />
+              <Text style={typography.label}>Se repite</Text>
+              <View style={styles.chips}>
+                {WEEKDAYS.map((day, index) => {
+                  const selected = form.weekdays.includes(index);
+                  return <Chip key={day.short} label={day.short} selected={selected} onPress={() => patchForm({ weekdays: selected ? form.weekdays.filter((value) => value !== index) : [...form.weekdays, index].sort((a, b) => a - b) })} accessibilityLabel={`${day.long}${selected ? ', seleccionado' : ''}`} />;
+                })}
+              </View>
+            </View>
+
+            <View style={styles.editorSection}>
+              <SectionTitle title="Horario" />
+              <Text style={typography.label}>Horario (opcional)</Text>
+              <View style={styles.timeRow}>
+                <View style={styles.timeField}><TextInput ref={startTimeRef} value={form.startTime} onChangeText={(startTime) => patchForm({ startTime })} placeholder="Inicio HH:MM" placeholderTextColor={colors.textMuted} keyboardType="numbers-and-punctuation" maxLength={5} returnKeyType="next" onSubmitEditing={() => endTimeRef.current?.focus()} accessibilityLabel="Hora de inicio opcional, formato 24 horas" style={[styles.input, styles.timeInput]} />{startTimeError ? <Text accessibilityRole="alert" style={styles.fieldError}>{startTimeError}</Text> : null}</View>
+                <View style={styles.timeField}><TextInput ref={endTimeRef} value={form.endTime} onChangeText={(endTime) => patchForm({ endTime })} placeholder="Término HH:MM" placeholderTextColor={colors.textMuted} keyboardType="numbers-and-punctuation" maxLength={5} returnKeyType={form.alarmEnabled ? 'next' : 'done'} onSubmitEditing={() => form.alarmEnabled && !ALARM_LEAD_PRESETS.includes(form.alarmLeadMinutes) ? customAlarmRef.current?.focus() : Keyboard.dismiss()} accessibilityLabel="Hora de término opcional, formato 24 horas" style={[styles.input, styles.timeInput]} />{endTimeError ? <Text accessibilityRole="alert" style={styles.fieldError}>{endTimeError}</Text> : null}</View>
+              </View>
+            </View>
+
+            <View style={styles.editorSection}>
+              <SectionTitle title="Alarma" />
+              <View style={styles.alarmBlock}>
+                <View style={styles.alarmHeading}>
+                  <View style={styles.alarmCopy}>
+                    <Text style={typography.bodyStrong}>Aviso previo</Text>
+                    <Text style={typography.caption}>Sonido y vibración antes de la próxima rutina.</Text>
                   </View>
-                  {alarmLeadError ? <Text accessibilityRole="alert" style={styles.fieldError}>{alarmLeadError}</Text> : null}
-                  {!ALARM_LEAD_PRESETS.includes(form.alarmLeadMinutes) ? (
-                    <TextInput ref={customAlarmRef} value={form.customAlarmLead} onChangeText={(text) => patchForm({ customAlarmLead: text, alarmLeadMinutes: normalizeAlarmLead(text) })} placeholder="Minutos antes, ej. 45" placeholderTextColor={colors.textMuted} keyboardType="number-pad" maxLength={5} returnKeyType="done" onSubmitEditing={() => Keyboard.dismiss()} accessibilityLabel="Anticipación personalizada de alarma en minutos" style={styles.input} />
-                  ) : null}
-                </>
-              ) : null}
-            </View>
-            <Text style={typography.label}>Icono</Text>
-            <View style={styles.colors}>
-              {ROUTINE_ICONS.map((icon) => (
-                <Pressable key={icon} onPress={() => patchForm({ icon })} accessibilityRole="radio" accessibilityState={{ checked: form.icon === icon }} accessibilityLabel={`Icono ${icon}`} style={[styles.iconChoice, form.icon === icon ? styles.iconSelected : null]}>
-                  <Icon name={icon} size={20} color={form.icon === icon ? colors.accent : colors.textSecondary} />
-                </Pressable>
-              ))}
-            </View>
-            <Text style={typography.label}>Color</Text>
-            <View style={styles.colors}>
-              {palette.slice(0, 6).map((color) => (
-                <Pressable key={color} onPress={() => patchForm({ color })} accessibilityRole="radio" accessibilityState={{ checked: form.color === color }} accessibilityLabel={`Color ${color}`} style={[styles.swatch, { backgroundColor: color }, form.color === color ? styles.swatchSelected : null]} />
-              ))}
+                  <Switch value={form.alarmEnabled} onValueChange={toggleAlarm} label="Activar alarma de rutina" hideLabel />
+                </View>
+                {form.alarmEnabled ? (
+                  <>
+                    <Text style={[typography.caption, exactAlarmPermission.granted ? styles.exactStatus : styles.approximateStatus]}>{exactAlarmPermission.granted ? 'Alarma exacta permitida por Android.' : 'Aviso aproximado: Android puede entregarlo con retraso.'}</Text>
+                    <View style={styles.chips}>
+                      {ALARM_LEAD_PRESETS.map((minutes) => <Chip key={minutes} label={ALARM_LABELS.get(minutes)} selected={form.alarmLeadMinutes === minutes} onPress={() => patchForm({ alarmLeadMinutes: minutes, customAlarmLead: '' })} />)}
+                      <Chip label="Personalizada" selected={!ALARM_LEAD_PRESETS.includes(form.alarmLeadMinutes)} onPress={() => { const custom = normalizeAlarmLead(form.customAlarmLead) || 45; patchForm({ alarmLeadMinutes: custom, customAlarmLead: String(custom) }); }} />
+                    </View>
+                    {alarmLeadError ? <Text accessibilityRole="alert" style={styles.fieldError}>{alarmLeadError}</Text> : null}
+                    {!ALARM_LEAD_PRESETS.includes(form.alarmLeadMinutes) ? <TextInput ref={customAlarmRef} value={form.customAlarmLead} onChangeText={(text) => patchForm({ customAlarmLead: text, alarmLeadMinutes: normalizeAlarmLead(text) })} placeholder="Minutos antes, ej. 45" placeholderTextColor={colors.textMuted} keyboardType="number-pad" maxLength={5} returnKeyType="done" onSubmitEditing={() => Keyboard.dismiss()} accessibilityLabel="Anticipación personalizada de alarma en minutos" style={styles.input} /> : null}
+                  </>
+                ) : null}
+              </View>
             </View>
             <View style={styles.actions}>
               <Button label="Guardar rutina" onPress={save} loading={routinesBusy} disabled={formInvalid} />
@@ -340,7 +323,7 @@ export default function RoutinesScreen({ navigation, route }) {
         ) : null}
 
         <SectionTitle title="Rutinas semanales" count={routines.length} variant="editorial" />
-        {!routinesHydrated ? <Text style={typography.small}>Cargando rutinas…</Text> : null}
+        {!routinesHydrated ? <LoadingState label="Cargando rutinas…" compact /> : null}
         {routinesHydrated && !routinesRecoveryError && routines.length === 0 ? (
           <Card style={styles.empty}>
             <Image source={ROUTINE_EMPTY_ART} style={styles.emptyArt} resizeMode="cover" accessible={false} importantForAccessibility="no" />
@@ -355,7 +338,7 @@ export default function RoutinesScreen({ navigation, route }) {
           const days = routine.weekdays.map((index) => WEEKDAYS[index].short).join(' · ');
           const time = routine.startTime ? `${routine.startTime}${routine.endTime ? `–${routine.endTime}` : ''}` : 'Sin hora';
           return (
-            <Card key={routine.id} accent={routine.color || colors.accent} style={styles.routineCard}>
+            <Card key={routine.id} accent={completed ? colors.mint : routine.color || colors.accent} style={[styles.routineCard, completed ? styles.routineCardCompleted : null]}>
               <View style={styles.routineHeading}>
                 <View style={[styles.routineIcon, { backgroundColor: routine.color || colors.accent }]}>
                   <Icon name={routine.icon} size={19} color={colors.background} />
@@ -374,7 +357,7 @@ export default function RoutinesScreen({ navigation, route }) {
                     </Text>
                   ) : null}
                 </View>
-                <Pill label={completed ? 'Hecha hoy' : routine.enabled ? 'Activa' : 'Pausada'} tone={completed ? 'accent' : 'neutral'} />
+                <Pill label={completed ? 'Hecha hoy' : routine.enabled ? 'Activa' : 'Pausada'} tone={completed ? 'success' : 'neutral'} />
               </View>
               <View style={styles.actions}>
                 <Button label={completed ? 'Marcar pendiente' : 'Completar hoy'} variant="secondary" onPress={() => toggleDone(routine)} disabled={routinesBusy || !routine.enabled} />
@@ -425,6 +408,7 @@ const styles = themedStyles({
   intro: { marginBottom: spacing.sm },
   notice: { color: colors.accent, marginVertical: spacing.xs },
   editor: { gap: spacing.md },
+  editorSection: { gap: spacing.md, paddingTop: spacing.xs },
   input: { minHeight: 48, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, backgroundColor: colors.surfaceAlt, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, color: colors.text, fontFamily: 'Manrope', fontSize: 15 },
   multiline: { minHeight: 76, textAlignVertical: 'top' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
@@ -449,6 +433,7 @@ const styles = themedStyles({
   emptyCopy: { flex: 1, minWidth: 160, gap: spacing.xs },
   warning: { gap: spacing.xs },
   routineCard: { gap: spacing.sm },
+  routineCardCompleted: { backgroundColor: colors.mintSoft, borderColor: colors.mint },
   routineHeading: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', justifyContent: 'space-between', gap: spacing.sm },
   routineIcon: { width: 40, height: 40, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
   routineCopy: { flex: 1, minWidth: 145, gap: spacing.xs },

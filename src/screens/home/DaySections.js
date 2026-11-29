@@ -93,7 +93,7 @@ export const TimedAgendaSection = memo(function TimedAgendaSection({ items = [],
               accessibilityRole="button"
               accessibilityLabel={`${item.typeLabel} ${item.title}, ${item.dateKey === today ? timeRange(item) : `${relativeDayLabel(item.dateKey)}, ${formatDateShort(item.dateKey)}, ${timeRange(item)}`}`}
               accessibilityHint={item.kind === 'event' ? 'Abre este evento en su fecha.' : 'Abre el horario semanal.'}
-              style={({ pressed }) => [styles.timelineRow, index ? styles.timelineDivider : null, pressed ? styles.pressed : null]}
+              style={({ pressed }) => [styles.timelineRow, index === 0 ? styles.timelineRowNext : null, index ? styles.timelineDivider : null, pressed ? styles.pressed : null]}
             >
               <View style={[styles.timelineTime, { width: timeColumnWidth }]}>
                 <Text style={[typography.tabular, styles.timelineTimeText]}>{item.dateKey === today ? formatTime(item.startTime) : formatDateShort(item.dateKey)}</Text>
@@ -142,7 +142,7 @@ function RoutineActionRow({ item, pending, reduceMotion, onToggle }) {
         hitSlop={4}
         style={({ pressed }) => [styles.routineAction, item.completed ? styles.routineActionDone : null, pressed && !pending ? styles.pressed : null]}
       >
-        <Icon name={item.completed ? 'check' : 'checkCircle'} size={19} color={item.completed ? colors.accentInk : colors.accent} />
+        <Icon name={item.completed ? 'check' : 'checkCircle'} size={19} color={item.completed ? colors.mintInk : colors.accent} />
         <Text style={[typography.label, item.completed ? styles.routineActionDoneText : styles.routineActionText]}>{pending ? 'Guardando…' : item.completed ? 'Completada · Deshacer' : 'Completar'}</Text>
       </Pressable>
     </View>
@@ -190,11 +190,11 @@ const styles = themedStyles({
   nowHeader: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md },
   nowSurface: { minHeight: 132, borderRadius: radius.xl, backgroundColor: colors.elevated, borderWidth: 1, borderColor: colors.border, overflow: 'hidden', shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 3 },
   nowSurfaceNex: { shadowOpacity: 0, shadowRadius: 0, elevation: 0 },
-  nowSurfaceActive: { borderColor: colors.accent },
+  nowSurfaceActive: { borderColor: colors.mint },
   nowArtwork: { width: '100%', height: 72, backgroundColor: colors.surfaceAlt },
   nowContent: { padding: spacing.lg, gap: spacing.sm },
   nowPill: { alignSelf: 'flex-start' },
-  countdown: { color: colors.accent },
+  countdown: { color: colors.mint },
   emptyNow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   activityIdentity: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   activityIdentityCompact: { gap: spacing.sm },
@@ -205,6 +205,7 @@ const styles = themedStyles({
   concurrentRow: { minHeight: 52, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm },
   timeline: { borderRadius: radius.lg, backgroundColor: colors.elevated, paddingHorizontal: spacing.md, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
   timelineRow: { minHeight: 68, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.sm },
+  timelineRowNext: { marginHorizontal: -spacing.sm, paddingHorizontal: spacing.sm, backgroundColor: colors.violetSoft, borderRadius: radius.md },
   timelineDivider: { borderTopWidth: 1, borderTopColor: colors.border },
   timelineTime: { width: 66, flexShrink: 0, gap: 1 },
   timelineTimeText: { color: colors.accent },
@@ -212,10 +213,10 @@ const styles = themedStyles({
   lightEmpty: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, borderRadius: radius.lg, backgroundColor: colors.surfaceAlt },
   anytimeList: { borderRadius: radius.lg, backgroundColor: colors.elevated, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
   anytimeRow: { minHeight: 68, position: 'relative', flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm, padding: spacing.md, borderBottomWidth: 1, borderBottomColor: colors.border },
-  completionAccent: { position: 'absolute', left: 0, top: spacing.sm, bottom: spacing.sm, width: 3, borderRadius: radius.pill, backgroundColor: colors.accent },
+  completionAccent: { position: 'absolute', left: 0, top: spacing.sm, bottom: spacing.sm, width: 3, borderRadius: radius.pill, backgroundColor: colors.mint },
   routineAction: { minWidth: 116, minHeight: 48, borderRadius: radius.pill, paddingHorizontal: spacing.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, borderWidth: 1, borderColor: colors.accent, backgroundColor: colors.accentSoft },
-  routineActionDone: { backgroundColor: colors.accent, borderColor: colors.accent },
+  routineActionDone: { backgroundColor: colors.mint, borderColor: colors.mint },
   routineActionText: { color: colors.accent },
-  routineActionDoneText: { color: colors.accentInk },
+  routineActionDoneText: { color: colors.mintInk },
   pressed: { opacity: 0.7 },
 });
