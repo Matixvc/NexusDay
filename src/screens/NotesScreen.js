@@ -1,5 +1,5 @@
 import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { FlatList, Pressable, Text, TextInput, View } from 'react-native';
 import { themedStyles, colors, layout, radius, spacing, typography } from '../theme/theme';
 import { useAccentTheme } from '../context/ThemeContext';
 import { useAppData } from '../context/AppDataContext';
@@ -105,7 +105,7 @@ export default function NotesScreen({ navigation }) {
     () => selectNoteGroups(notes, { filter: activeFilter, tag: activeTag, query: trimmed }),
     [notes, activeFilter, activeTag, trimmed],
   );
-  const { publicNotes, filteredPublic, pinnedNotes, restNotes, visiblePrivate } = groups;
+  const { publicNotes, pinnedNotes, restNotes, visiblePrivate } = groups;
   // Etiquetas presentes solo en notas públicas.
   const allTags = useMemo(() => collectTags(publicNotes), [publicNotes]);
   const hasFilters = Boolean(trimmed || activeTag || activeFilter !== 'all');
@@ -449,18 +449,108 @@ export default function NotesScreen({ navigation }) {
     );
   };
 
-  return (
-    <>
-      <Screen
-        title="Bloc de Notas"
-        subtitle="Ideas, listas y apuntes en un solo lugar."
-        headerRight={
-          <View style={styles.headerActions}>
-            <HeaderIconButton icon="settings" label="Abrir Ajustes" onPress={() => navigation.navigate('Ajustes')} />
-          </View>
+  // Modelo de filas para el FlatList virtualizado. Cada fila es de tipo:
+  // - 'section': encabezado de ancho completo (Fijadas / Otras notas / Privadas).
+  // - 'note': tarjeta individual de una nota (solo en modo lista).
+  // - 'gridRow': pareja de notas en una misma fila (solo en modo cuadrícula).
+  // Las secciones nunca se mezclan: cada sección genera sus propias filas y sus
+  // encabezados nunca comparten fila con una nota.
+  const rows = useMemo(() => {
+    const result = [];
+    const pushSection = (title, count, showNewButton) => {
+      result.push({ type: 'section', title, count, showNewButton });
+    };
+    const pushNote = (note) => result.push({ type: 'note', note });
+    const pushGridRow = (left, right) => {
+      result.push({ type: 'gridRow', left, right });
+    };
+
+    const emitNotes = (notesList) => {
+      if (grid) {
+        for (let i = 0; i < notesList.length; i += 2) {
+          const left = notesList[i];
+          const right = i + 1 < notesList.length ? notesList[i + 1] : null;
+          pushGridRow(left, right);
         }
-      >
-        <View style={[styles.searchWrap, searchFocused ? styles.searchFocused : null]}>
+      } else {
+        notesList.forEach(pushNote);
+      }
+    };
+
+    if (pinnedNotes.length) {
+      pushSection('Fijadas', pinnedNotes.length, false);
+      emitNotes(pinnedNotes);
+    }
+    if (restNotes.length) {
+      pushSection(trimmed || activeTag ? 'Coincidencias' : 'Otras notas', restNotes.length, !visiblePrivate.length);
+      emitNotes(restNotes);
+    }
+    if (visiblePrivate.length) {
+      pushSection('Privadas', visiblePrivate.length, false);
+      emitNotes(visiblePrivate);
+    }
+
+    return result;
+  }, [pinnedNotes, restNotes, visiblePrivate, trimmed, activeTag, grid]);
+
+  const renderItem = useCallback(
+    ({ item }) => {
+      if (item.type === 'section') {
+        return (
+          <View style={styles.sectionFullWidth}>
+            <SectionTitle
+              title={item.title}
+              count={item.count}
+              variant="editorial"
+              right={
+                item.showNewButton ? <TextButton label="+ Nueva" onPress={openCreate} /> : null
+              }
+            />
+          </View>
+        );
+      }
+      if (item.type === 'gridRow') {
+        return (
+          <View style={styles.gridRowWrap}>
+            <NoteRow
+              note={item.left}
+              grid={true}
+              onOpen={openNote}
+              onTogglePin={togglePin}
+              onDelete={requestDelete}
+              onToggleItem={toggleItemFromCard}
+            />
+            {item.right ? (
+              <NoteRow
+                note={item.right}
+                grid={true}
+                onOpen={openNote}
+                onTogglePin={togglePin}
+                onDelete={requestDelete}
+                onToggleItem={toggleItemFromCard}
+              />
+            ) : null}
+          </View>
+        );
+      }
+      const note = item.note;
+      return (
+        <NoteRow
+          note={note}
+          grid={false}
+          onOpen={openNote}
+          onTogglePin={togglePin}
+          onDelete={requestDelete}
+          onToggleItem={toggleItemFromCard}
+        />
+      );
+    },
+    [openNote, togglePin, requestDelete, toggleItemFromCard, openCreate],
+  );
+
+  const headerContent = (
+    <>
+      <View style={[styles.searchWrap, searchFocused ? styles.searchFocused : null]}>
           <Icon name="search" size={20} color={searchFocused ? colors.accent : colors.textMuted} />
           <TextInput
             value={query}
@@ -560,94 +650,63 @@ export default function NotesScreen({ navigation }) {
           </ChipScroller>
         ) : null}
 
-        {filteredPublic.length === 0 && visiblePrivate.length === 0 ? (
-          <EmptyState
-            image={hasFilters ? undefined : surfaceId === 'nex' ? NEX_U11_NOTES_IMAGE : EMPTY_NOTES_IMAGE}
-            icon={hasFilters ? (activeFilter === 'private' ? 'lock' : 'search') : 'note'}
-            title={hasFilters ? 'Nada coincide' : 'Todavía no hay notas'}
-            hint={
-              hasFilters
-                ? 'Prueba con otra palabra, etiqueta o quita el filtro.'
-                : 'Anota pendientes, ideas o la lista del súper; se ordenan por última edición.'
+    </>
+  );
+
+  const emptyContent = (
+    <EmptyState
+      image={hasFilters ? undefined : surfaceId === 'nex' ? NEX_U11_NOTES_IMAGE : EMPTY_NOTES_IMAGE}
+      icon={hasFilters ? (activeFilter === 'private' ? 'lock' : 'search') : 'note'}
+      title={hasFilters ? 'Nada coincide' : 'Todavía no hay notas'}
+      hint={
+        hasFilters
+          ? 'Prueba con otra palabra, etiqueta o quita el filtro.'
+          : 'Anota pendientes, ideas o la lista del súper; se ordenan por última edición.'
+      }
+      action={hasFilters ? (
+        <TextButton
+          label="Limpiar filtros"
+          onPress={() => {
+            setQuery('');
+            setActiveTag(null);
+            setActiveFilter('all');
+          }}
+        />
+      ) : (
+        <TextButton label="Crear nota" onPress={openCreate} />
+      )}
+    />
+  );
+
+  return (
+    <>
+      <Screen
+        title="Bloc de Notas"
+        subtitle="Ideas, listas y apuntes en un solo lugar."
+        headerRight={
+          <View style={styles.headerActions}>
+            <HeaderIconButton icon="settings" label="Abrir Ajustes" onPress={() => navigation.navigate('Ajustes')} />
+          </View>
+        }
+        scrollEnabled={false}
+        contentStyle={styles.virtualizedScreenContent}
+      >
+        <View style={{ flex: 1 }}>
+          <FlatList
+            data={rows}
+            renderItem={renderItem}
+            keyExtractor={(item) =>
+              item.type === 'section' ? `section-${item.title}` : `row-${item.type}-${item.left ? item.left.id : item.note.id}`
             }
-            action={hasFilters ? (
-              <TextButton
-                label="Limpiar filtros"
-                onPress={() => {
-                  setQuery('');
-                  setActiveTag(null);
-                  setActiveFilter('all');
-                }}
-              />
-            ) : (
-              <TextButton label="Crear nota" onPress={openCreate} />
-            )}
+            numColumns={1}
+            contentContainerStyle={{
+              paddingHorizontal: layout.gutter,
+              paddingBottom: spacing.xxxl * 3 + 80,
+            }}
+            ListHeaderComponent={headerContent}
+            ListEmptyComponent={emptyContent}
           />
-        ) : (
-          <>
-            {pinnedNotes.length ? (
-              <>
-                <SectionTitle title="Fijadas" count={pinnedNotes.length} variant="editorial" />
-                <View style={grid ? styles.gridWrap : styles.listWrap}>
-                  {pinnedNotes.map((note) => (
-                    <NoteRow
-                      key={note.id}
-                      note={note}
-                      grid={grid}
-                      onOpen={openNote}
-                      onTogglePin={togglePin}
-                      onDelete={requestDelete}
-                      onToggleItem={toggleItemFromCard}
-                    />
-                  ))}
-                </View>
-              </>
-            ) : null}
-
-            {restNotes.length ? (
-              <>
-                <SectionTitle
-                  title={trimmed || activeTag ? 'Coincidencias' : 'Otras notas'}
-                  count={restNotes.length}
-                  variant="editorial"
-                  right={!visiblePrivate.length ? <TextButton label="+ Nueva" onPress={openCreate} /> : null}
-                />
-                <View style={grid ? styles.gridWrap : styles.listWrap}>
-                  {restNotes.map((note) => (
-                    <NoteRow
-                      key={note.id}
-                      note={note}
-                      grid={grid}
-                      onOpen={openNote}
-                      onTogglePin={togglePin}
-                      onDelete={requestDelete}
-                      onToggleItem={toggleItemFromCard}
-                    />
-                  ))}
-                </View>
-              </>
-            ) : null}
-
-            {visiblePrivate.length ? (
-              <>
-                <SectionTitle title="Privadas" variant="editorial" />
-                <View style={grid ? styles.gridWrap : styles.listWrap}>
-                  {visiblePrivate.map((note) => (
-                    <NoteRow
-                      key={note.id}
-                      note={note}
-                      grid={grid}
-                      onOpen={openNote}
-                      onTogglePin={togglePin}
-                      onDelete={requestDelete}
-                      onToggleItem={toggleItemFromCard}
-                    />
-                  ))}
-                </View>
-              </>
-            ) : null}
-          </>
-        )}
+        </View>
       </Screen>
 
       <Fab onPress={openCreate} label="Crear nota" />
@@ -1035,6 +1094,7 @@ function CheckLine({ item, onPress }) {
 }
 
 const styles = themedStyles({
+  virtualizedScreenContent: { paddingHorizontal: 0, paddingBottom: 0, gap: 0 },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   searchWrap: {
     minHeight: 60,
@@ -1094,6 +1154,8 @@ const styles = themedStyles({
   // Lista vertical vs cuadrícula de dos columnas.
   listWrap: { gap: 0 },
   gridWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  sectionFullWidth: { width: '100%', flexBasis: '100%' },
+  gridRowWrap: { flexDirection: 'row', gap: spacing.sm, width: '100%', justifyContent: 'space-between' },
   swipeRowGrid: { marginBottom: spacing.sm, width: '48%', flexGrow: 1 },
   noteCardGrid: { height: '100%' },
 
