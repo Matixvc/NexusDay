@@ -60,7 +60,6 @@ function backupValidationMessage(code) {
 
 /** Nombre configurado en app.json (la app se puede renombrar sin tocar la copia). */
 const APP_NAME = Constants.expoConfig?.name || 'NexusDay';
-const NEX_THEME_MATERIALS = require('../../assets/nex/u11/settings/theme-materials.jpg');
 const NEX_LOCAL_PRIVACY = require('../../assets/nex/u11/settings/local-privacy.jpg');
 
 function permissionPill(permission, labels) {
@@ -550,24 +549,20 @@ export default function SettingsScreen({ navigation }) {
           </View>
         </View>
 
-        <SettingsSection title="Perfil personal" icon="user" />
+        <SettingsSection title="Perfil" icon="user" />
         <Card style={styles.card}>
           <View style={styles.profileRow}>
             <View style={[styles.avatar, { backgroundColor: colors.accent }]}>
               <Text style={[styles.avatarText, { color: colors.accentInk }]}>{initials(name, 'N')}</Text>
             </View>
             <View style={styles.profileBody}>
-              <Text style={typography.bodyStrong} numberOfLines={1}>
+              <Text style={typography.bodyStrong}>
                 {name.trim() || 'Sin nombre aún'}
               </Text>
-              <Text style={typography.caption} numberOfLines={1}>
+              <Text style={typography.caption}>
                 {career.trim() || 'Agrega tu carrera u ocupación'}
               </Text>
-              <View style={styles.pillWrap}>
-                <Pill label={`${publicNotes.length} notas`} />
-                <Pill label={`${events.length} eventos`} />
-                <Pill label={`${habits.length} hábitos`} />
-              </View>
+              <Text style={styles.profileSummary}>{publicNotes.length} notas · {events.length} eventos · {habits.length} hábitos</Text>
             </View>
           </View>
 
@@ -589,25 +584,7 @@ export default function SettingsScreen({ navigation }) {
                 Cambia la superficie y el acento sin perder tus preferencias guardadas.
               </Text>
             </View>
-            {surfaceId === 'nex' ? (
-              <View style={styles.appearanceMark} accessible={false}>
-                <Image
-                  source={require('../../assets/nex/decor/nex-decor-arc.png')}
-                  accessible={false}
-                  resizeMode="contain"
-                  style={styles.appearanceArc}
-                />
-                <Icon name="zap" size={19} color={colors.accent} />
-              </View>
-            ) : null}
           </View>
-
-          {surfaceId === 'nex' ? (
-            <View style={styles.settingsArtworkRow}>
-              <Image source={NEX_THEME_MATERIALS} style={styles.settingsArtwork} resizeMode="cover" accessible={false} importantForAccessibility="no" />
-              <Text style={[typography.caption, styles.settingsArtworkCaption]}>Materiales de la identidad Nex, con controles y texto nativos.</Text>
-            </View>
-          ) : null}
 
           <Text style={styles.fieldLabel}>Tema</Text>
           <Text style={typography.caption}>
@@ -764,7 +741,7 @@ export default function SettingsScreen({ navigation }) {
         ) : null}
 
 
-        <SettingsSection title="Notificaciones y permisos" icon="bell" />
+        <SettingsSection title="Alarmas y notificaciones" icon="bell" />
         <Card style={styles.card}>
           <View style={styles.rowBetween}>
             <View style={styles.rowBody}>
@@ -783,8 +760,8 @@ export default function SettingsScreen({ navigation }) {
               ) : null}
             </View>
           </View>
-        <Accordion title="Permiso del micrófono" subtitle="Acceso para grabar notas de voz." icon="mic" defaultOpen>
-          <View style={styles.rowBetween}>
+          <View style={styles.settingsDivider} />
+          <View style={styles.rowBetween} accessibilityLabel="Permiso del micrófono">
             <View style={styles.rowBody}>
               <Text style={typography.bodyStrong}>Micrófono</Text>
               <Text style={typography.caption}>Necesario para las notas de voz.</Text>
@@ -796,11 +773,7 @@ export default function SettingsScreen({ navigation }) {
               ) : null}
             </View>
           </View>
-        </Accordion>
-        </Card>
-
-        <SettingsSection title="Alarmas y notificaciones" icon="clock" />
-        <Card style={styles.card}>
+          <View style={styles.settingsDivider} />
           <View style={styles.rowBetween}>
             <View style={styles.rowBody}>
               <Text style={typography.bodyStrong}>Alarmas exactas</Text>
@@ -841,7 +814,7 @@ export default function SettingsScreen({ navigation }) {
         </Accordion>
 
 
-        <SettingsSection title="Widget Android: Mi horario" icon="schedule" />
+        <SettingsSection title="Widgets Android" icon="schedule" />
         <Card style={styles.card}>
           <SwitchRow
             title="Mostrar nombres de clases"
@@ -854,22 +827,7 @@ export default function SettingsScreen({ navigation }) {
           </Text>
         </Card>
 
-        <SettingsSection title="Tutorial y ayuda" icon="info" />
-        <Card style={styles.card}>
-          <View style={styles.rowBetween}>
-            <View style={styles.rowBody}>
-              <Text style={typography.bodyStrong}>Tutorial de {APP_NAME}</Text>
-              <Text style={typography.caption}>Cinco pasos visuales para practicar las funciones principales sin tocar tus datos.</Text>
-            </View>
-            <Pill label="5 pasos" tone="accent" />
-          </View>
-          <TextButton label="Ver el tutorial otra vez" onPress={replayTutorial} />
-          <Text style={typography.caption}>
-            Repetirlo no borra nada: solo vuelve a mostrar las diapositivas.
-          </Text>
-        </Card>
-
-        <SettingsSection title="Datos y respaldos" icon="folder" count={totalItems} />
+        <SettingsSection title="Datos, respaldos y restauración" icon="folder" count={totalItems} />
         <Card style={styles.card}>
           <View style={styles.rowBetween}>
             <Text style={typography.small}>Última copia exportada</Text>
@@ -913,8 +871,18 @@ export default function SettingsScreen({ navigation }) {
 
 
 
-        <SettingsSection title="Acerca de NexusDay" icon="info" />
+        <SettingsSection title="Ayuda y acerca de NexusDay" icon="info" />
         <Card style={styles.card}>
+          <View style={styles.rowBetween}>
+            <View style={styles.rowBody}>
+              <Text style={typography.bodyStrong}>Tutorial de {APP_NAME}</Text>
+              <Text style={typography.caption}>Cinco pasos visuales para practicar las funciones principales sin tocar tus datos.</Text>
+            </View>
+            <Pill label="5 pasos" tone="accent" />
+          </View>
+          <TextButton label="Ver el tutorial otra vez" onPress={replayTutorial} />
+          <Text style={typography.caption}>Repetirlo no borra nada: solo vuelve a mostrar las diapositivas.</Text>
+          <View style={styles.settingsDivider} />
           <View style={styles.rowBetween}>
             <View style={styles.rowBody}>
               <Text style={typography.bodyStrong}>{APP_NAME}</Text>
@@ -1014,11 +982,6 @@ const styles = themedStyles({
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.elevated,
-    shadowColor: '#000',
-    shadowOpacity: 0.22,
-    shadowRadius: 14,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 3,
   },
   identityAccentBar: { position: 'absolute', top: 0, left: spacing.xl, right: spacing.xl, height: 4, borderBottomLeftRadius: radius.pill, borderBottomRightRadius: radius.pill, backgroundColor: colors.accent },
   identityHalo: { position: 'absolute', width: 240, height: 120, top: -8, right: -35, opacity: 0.72 },
@@ -1040,26 +1003,11 @@ const styles = themedStyles({
   },
   identityAccentDot: { width: 9, height: 9, borderRadius: radius.pill },
   identitySummaryText: { ...typography.label, color: colors.text },
-  appearanceCard: { gap: spacing.lg, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.elevated, shadowColor: '#000', shadowOpacity: 0.14, shadowRadius: 10, shadowOffset: { width: 0, height: 5 }, elevation: 2 },
+  appearanceCard: { gap: spacing.lg, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.elevated },
   appearanceIntro: { minHeight: 86, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   appearanceIntroCopy: { flex: 1, minWidth: 0, gap: spacing.xs },
   appearanceKicker: { ...typography.overline, color: colors.accent, letterSpacing: 0.9 },
   appearanceTitle: { ...typography.title, color: colors.text },
-  appearanceMark: {
-    width: 60,
-    height: 60,
-    borderRadius: radius.lg,
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  appearanceArc: { position: 'absolute', width: 86, height: 42, opacity: 0.8 },
-  settingsArtworkRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, overflow: 'hidden', borderRadius: radius.md },
-  settingsArtwork: { width: 106, height: 70, borderRadius: radius.md, backgroundColor: colors.surfaceAlt },
-  settingsArtworkCaption: { flex: 1 },
   privacyArtwork: { width: '100%', height: 116, borderRadius: radius.md, backgroundColor: colors.surfaceAlt },
   accentHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: spacing.sm },
   accentHeadingCopy: { flex: 1, minWidth: 150, gap: 2 },
@@ -1090,6 +1038,7 @@ const styles = themedStyles({
   statsRow: { flexDirection: 'row', gap: spacing.sm },
   pillWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   strong: { fontWeight: '700', color: colors.text },
+  settingsDivider: { height: 1, backgroundColor: colors.border, marginVertical: spacing.xs },
 
   // Perfil enriquecido.
   profileRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
@@ -1102,6 +1051,7 @@ const styles = themedStyles({
   },
   avatarText: { fontSize: 24, fontWeight: '800', letterSpacing: 0.5 },
   profileBody: { flex: 1, gap: 3 },
+  profileSummary: { ...typography.caption, color: colors.textSecondary, marginTop: spacing.xs },
 
   // Permisos (dentro del acordeón).
   permissionRight: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexShrink: 1 },

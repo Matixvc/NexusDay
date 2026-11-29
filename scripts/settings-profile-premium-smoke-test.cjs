@@ -1,0 +1,43 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const root = path.resolve(__dirname, '..');
+const settings = fs.readFileSync(path.join(root, 'src/screens/SettingsScreen.js'), 'utf8');
+
+const sections = [
+  'title="Perfil"',
+  'title="Apariencia y personalización"',
+  'title="Alarmas y notificaciones"',
+  'title="Privacidad y seguridad"',
+  'title="Widgets Android"',
+  'title="Datos, respaldos y restauración"',
+  'title="Ayuda y acerca de NexusDay"',
+];
+const positions = sections.map((marker) => settings.indexOf(marker));
+assert.ok(positions.every((position) => position >= 0), 'Deben existir los siete grupos NVP-05.');
+assert.ok(positions.every((position, index) => index === 0 || position > positions[index - 1]), 'Los grupos deben respetar la jerarquía aprobada.');
+assert.doesNotMatch(settings, /<SettingsSection title="Notificaciones y permisos"/);
+assert.doesNotMatch(settings, /<SettingsSection title="Tutorial y ayuda"/);
+assert.doesNotMatch(settings, /<SettingsSection title="Acerca de NexusDay"/);
+
+// Profile remains local, readable at large text sizes and not a simulated account.
+assert.match(settings, /nombre y ocupación se guardan solo en este dispositivo/);
+assert.doesNotMatch(settings, /name\.trim\(\)[\s\S]{0,100}numberOfLines=\{1\}/);
+assert.match(settings, /styles\.profileSummary/);
+
+// Theme choices stay real and accessible across White, Dark and Nex.
+assert.match(settings, /SELECTABLE_SURFACE_MODES\.map/);
+assert.match(settings, /accessibilityRole="radiogroup"/);
+assert.match(settings, /accessibilityRole="radio"/);
+assert.match(settings, /ThemePreview/);
+assert.doesNotMatch(settings, /appearanceCard:[^\n]*shadowOpacity/);
+
+// Android permissions, alarm truthfulness and help remain directly reachable.
+assert.match(settings, /title="Alarmas y notificaciones"[\s\S]*?Notificaciones[\s\S]*?Micrófono[\s\S]*?Alarmas exactas/);
+assert.match(settings, /Sonido predeterminado y vibración configurados por Android/);
+assert.match(settings, /Linking\.openSettings\(\)/);
+assert.match(settings, /title="Ayuda y acerca de NexusDay"[\s\S]*?label="Ver el tutorial otra vez"/);
+assert.match(settings, /headerLeft=[\s\S]*?navigation\.canGoBack\(\)/);
+
+console.log('settings-profile-premium-smoke-test: NVP-05 hierarchy, accessibility and preserved contracts verified');
