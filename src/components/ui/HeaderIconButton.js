@@ -1,6 +1,6 @@
 import { Pressable } from 'react-native';
 import { Icon } from '../Icon';
-import { themedStyles, colors, radius } from '../../theme/theme';
+import { themedStyles, colors, interaction, radius } from '../../theme/theme';
 
 /** Compact 48 dp header action with an explicit accessibility label. */
 export function HeaderIconButton({ icon, label, onPress, disabled = false }) {
@@ -21,8 +21,8 @@ export function HeaderIconButton({ icon, label, onPress, disabled = false }) {
 
 const styles = themedStyles({
   button: {
-    width: 48,
-    height: 48,
+    width: interaction.minimumTouchTarget,
+    height: interaction.minimumTouchTarget,
     borderRadius: radius.pill,
     borderWidth: 1,
     borderColor: colors.border,

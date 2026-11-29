@@ -745,6 +745,9 @@ export default function NotesScreen({ navigation }) {
               </View>
             ) : null}
             {pickError ? <Notice text={pickError} tone="danger" /> : null}
+
+            {/* ── Sección: Contenido ── */}
+            <SectionTitle title="Contenido" variant="editorial" />
             <TextField
               label="Título"
               value={sheet.values.title}
@@ -754,6 +757,8 @@ export default function NotesScreen({ navigation }) {
               autoFocus
               maxLength={60}
               style={styles.editorTitle}
+              accessibilityLabel="Título de la nota"
+              accessibilityHint="Toca para escribir el título de la nota"
             />
 
             <View style={styles.kindRow} accessibilityRole="radiogroup" accessibilityLabel="Tipo de nota">
@@ -823,7 +828,6 @@ export default function NotesScreen({ navigation }) {
               />
             )}
 
-            {/* Etiquetas rápidas + el nombre de la asignatura si viene de una nota de clase. */}
             <View style={styles.tagEditor}>
               <Text style={typography.overline}>Etiquetas</Text>
               <View style={styles.tagChipRow}>
@@ -840,8 +844,28 @@ export default function NotesScreen({ navigation }) {
               </View>
             </View>
 
-            <ColorPicker value={sheet.values.color} onChange={(color) => setValue({ color })} />
+            {/* ── Sección: Organización ── */}
+            <SectionTitle title="Organización" variant="editorial" />
+            <ColorPicker label="Color de la nota" value={sheet.values.color} onChange={(color) => setValue({ color })} />
 
+            <View style={[styles.pinRow, styles.privatePinRow]}>
+              <Switch
+                value={Boolean(sheet.values.pinned)}
+                onValueChange={() => setValue({ pinned: !sheet.values.pinned })}
+                label="Fijar nota arriba de todas"
+                accessibilityLabel={sheet.values.pinned ? 'Quitar fijación' : 'Fijar nota arriba de todas'}
+                accessibilityHint={sheet.values.pinned ? 'La nota está fijada en la parte superior de la lista' : 'Fija la nota para que aparezca primero en la lista'}
+              />
+              <View style={styles.pinCopy}>
+                <Text style={typography.overline}>Fijar arriba de todas</Text>
+                <Text style={styles.pinHint}>
+                  {sheet.values.pinned ? 'La nota aparece primero en la lista' : 'No está fijada'}
+                </Text>
+              </View>
+            </View>
+
+            {/* ── Sección: Multimedia ── */}
+            <SectionTitle title="Multimedia" variant="editorial" />
             <VoiceRecorder
               label="Nota de voz (opcional)"
               value={sheet.values.audio}
@@ -872,9 +896,11 @@ export default function NotesScreen({ navigation }) {
                 />
               ) : null}
             </View>
+            {/* ── Sección: Privacidad y avisos ── */}
+            <SectionTitle title="Privacidad y avisos" variant="editorial" />
             <View style={[styles.pinRow, styles.privatePinRow]}>
               <View style={styles.privateCopy}>
-                <Text style={typography.overline}>Privada</Text>
+                <Text style={typography.overline}>Nota privada</Text>
                 <Text style={styles.privateHint}>
                   {sheet.values.private
                     ? privacyEnabled === false
@@ -887,8 +913,11 @@ export default function NotesScreen({ navigation }) {
                 value={Boolean(sheet.values.private)}
                 onValueChange={changeSheetPrivacy}
                 label="Nota privada"
+                accessibilityLabel="Nota privada"
+                accessibilityHint={sheet.values.private ? 'Oculta el contenido en las listas y requiere autorización para abrirse' : 'La nota es pública y se muestra en las listas'}
               />
             </View>
+
 
             <View style={styles.privateCopy}>
               <SwitchRow
@@ -897,22 +926,14 @@ export default function NotesScreen({ navigation }) {
                 onValueChange={(enabled) => setValue({ alarmLeadMinutes: enabled ? 15 : null, alarmDateKey: enabled ? (sheet.values.alarmDateKey || new Date().toISOString().slice(0, 10)) : null, alarmTime: enabled ? (sheet.values.alarmTime || '09:00') : null })}
                 hint="Sonido y vibración; las notas privadas usan contenido genérico."
               />
-              {sheet.values.alarmLeadMinutes != null ? <>
-                <DateField label="Fecha de alarma" value={sheet.values.alarmDateKey} onChange={(alarmDateKey) => setValue({ alarmDateKey })} hint={noteAlarmDateError || 'Debe ser una fecha futura.'} />
-                <TimeField label="Hora de alarma" value={sheet.values.alarmTime || '09:00'} onChange={(alarmTime) => setValue({ alarmTime })} hint={noteAlarmTimeError || 'Hora válida en formato HH:mm.'} />
-                <ChipScroller>{[15, 30, 60, 120].map((minutes) => <Chip key={minutes} label={`${minutes} min`} compact selected={sheet.values.alarmLeadMinutes === minutes} onPress={() => setValue({ alarmLeadMinutes: minutes })} />)}</ChipScroller>
-                <TextField label="Personalizada (minutos)" value={ALARM_LEAD_PRESETS.includes(sheet.values.alarmLeadMinutes) ? '' : String(sheet.values.alarmLeadMinutes || '')} onChangeText={(text) => setValue({ alarmLeadMinutes: normalizeAlarmLead(text) })} keyboardType="number-pad" placeholder="Ej. 45" hint={noteAlarmLeadError || 'Entre 1 y 10080 minutos.'} />
-              </> : null}
-            </View>
-
-            <View style={styles.pinRow}>
-              <Text style={typography.overline}>Fijar arriba de todas</Text>
-              <TextButton
-                label={sheet.values.pinned ? 'Sí, fijada' : 'No'}
-                tone={sheet.values.pinned ? 'primary' : 'ghost'}
-                onPress={() => setValue({ pinned: !sheet.values.pinned })}
-                style={styles.pinButton}
-              />
+              {sheet.values.alarmLeadMinutes != null ? (
+                <View style={styles.alarmFields}>
+                  <DateField label="Fecha de alarma" value={sheet.values.alarmDateKey} onChange={(alarmDateKey) => setValue({ alarmDateKey })} hint={noteAlarmDateError || 'Debe ser una fecha futura.'} />
+                  <TimeField label="Hora de alarma" value={sheet.values.alarmTime || '09:00'} onChange={(alarmTime) => setValue({ alarmTime })} hint={noteAlarmTimeError || 'Hora válida en formato HH:mm.'} />
+                  <ChipScroller>{[15, 30, 60, 120].map((minutes) => <Chip key={minutes} label={`${minutes} min`} compact selected={sheet.values.alarmLeadMinutes === minutes} onPress={() => setValue({ alarmLeadMinutes: minutes })} />)}</ChipScroller>
+                  <TextField label="Personalizada (minutos)" value={ALARM_LEAD_PRESETS.includes(sheet.values.alarmLeadMinutes) ? '' : String(sheet.values.alarmLeadMinutes || '')} onChangeText={(text) => setValue({ alarmLeadMinutes: normalizeAlarmLead(text) })} keyboardType="number-pad" placeholder="Ej. 45" hint={noteAlarmLeadError || 'Entre 1 y 10080 minutos.'} />
+                </View>
+              ) : null}
             </View>
           </>
         ) : null}
@@ -1245,5 +1266,10 @@ const styles = themedStyles({
   privateCopy: { flex: 1, minWidth: 0, gap: spacing.xs, paddingVertical: spacing.xs },
   pinButton: { paddingVertical: spacing.sm },
   privateHint: { ...typography.caption, flexShrink: 1, minWidth: 0 },
+
+  // Editor: secciones de privacidad y organización.
+  pinCopy: { flex: 1, minWidth: 0, gap: spacing.xs, paddingVertical: spacing.xs },
+  pinHint: { ...typography.caption, flexShrink: 1, minWidth: 0 },
+  alarmFields: { gap: spacing.sm },
 });
 

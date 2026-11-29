@@ -2,7 +2,7 @@ import { memo, useCallback, useEffect, useRef } from 'react';
 import { ActivityIndicator, Image, Pressable, ScrollView, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { themedStyles, colors, componentColors, layout, radius, shadow, spacing, typography } from '../../theme/theme';
+import { themedStyles, colors, componentColors, interaction, layout, radius, shadow, spacing, typography } from '../../theme/theme';
 import { useSwipeLockActions } from '../../context/SwipeLockContext';
 import { navigateToRoute } from '../../navigation/navigateToRoute';
 import { tap as tapHaptic } from '../../services/haptics';
@@ -18,7 +18,7 @@ import { HeaderIconButton } from './HeaderIconButton';
  * inherits the right padding: the title never collides with the notch and the last
  * card is never hidden behind the Android nav bar / iOS home indicator.
  */
-export function Screen({ title, subtitle, headerLeft, headerRight, children, contentStyle, backButton = true }) {
+export function Screen({ title, subtitle, headerLeft, headerRight, children, contentStyle, backButton = true, scrollEnabled = true }) {
   const insets = useSafeAreaInsets();
   const responsive = useResponsiveLayout();
   const navigation = useNavigation();
@@ -31,25 +31,30 @@ export function Screen({ title, subtitle, headerLeft, headerRight, children, con
       onPress={() => (navigation.canGoBack() ? navigation.goBack() : navigateToRoute(navigation, 'Inicio'))}
     />
   ) : null;
+  const bodyStyle = [
+    styles.content,
+    { paddingHorizontal: responsive.gutter },
+    { paddingBottom: spacing.xxxl * 2 + insets.bottom },
+    contentStyle,
+  ];
   return (
     <View style={styles.root}>
       <View style={[styles.header, { paddingTop: insets.top + spacing.md, paddingHorizontal: responsive.gutter }]}>
         <AppHeader title={title} subtitle={subtitle} headerLeft={headerLeft ?? defaultBack} headerRight={headerRight} />
       </View>
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={[
-          styles.content,
-          { paddingHorizontal: responsive.gutter },
-          { paddingBottom: spacing.xxxl * 2 + insets.bottom },
-          contentStyle,
-        ]}
-        showsVerticalScrollIndicator={false}
-        alwaysBounceVertical={false}
-        keyboardShouldPersistTaps="handled"
-      >
-        {children}
-      </ScrollView>
+      {scrollEnabled ? (
+        <ScrollView
+          style={styles.scroll}
+          contentContainerStyle={bodyStyle}
+          showsVerticalScrollIndicator={false}
+          alwaysBounceVertical={false}
+          keyboardShouldPersistTaps="handled"
+        >
+          {children}
+        </ScrollView>
+      ) : (
+        <View style={[styles.scroll, bodyStyle]}>{children}</View>
+      )}
     </View>
   );
 }
@@ -145,7 +150,7 @@ function Pill({ label, tone = 'neutral', style }) {
   const active = tones[tone] || tones.neutral;
   return (
     <View style={[styles.pill, { backgroundColor: active.backgroundColor, borderColor: active.borderColor, borderWidth: active.borderWidth }, style]}>
-      <Text style={[styles.pillLabel, { color: active.color }]} numberOfLines={1}>
+      <Text style={[styles.pillLabel, { color: active.color }]} maxFontSizeMultiplier={2}>
         {label}
       </Text>
     </View>
@@ -249,11 +254,31 @@ function Notice({ text, tone = 'info' }) {
   const tones = {
     info: { backgroundColor: colors.accentSoft, color: colors.accent },
     danger: { backgroundColor: colors.dangerSoft, color: colors.danger },
+    warning: { backgroundColor: colors.warningSoft, color: colors.warning },
+    success: { backgroundColor: colors.mintSoft, color: colors.mint },
   };
   const active = tones[tone] || tones.info;
   return (
-    <View style={[styles.notice, { backgroundColor: active.backgroundColor }]}>
+    <View
+      style={[styles.notice, { backgroundColor: active.backgroundColor }]}
+      accessibilityRole={tone === 'danger' ? 'alert' : 'status'}
+      accessibilityLiveRegion="polite"
+    >
       <Text style={[styles.noticeText, { color: active.color }]}>{text}</Text>
+    </View>
+  );
+}
+
+function LoadingState({ label = 'Cargando…', compact = false }) {
+  return (
+    <View
+      style={[styles.loading, compact ? styles.loadingCompact : null]}
+      accessibilityRole="progressbar"
+      accessibilityLabel={label}
+      accessibilityLiveRegion="polite"
+    >
+      <ActivityIndicator size="small" color={colors.violet} />
+      <Text style={styles.loadingLabel} maxFontSizeMultiplier={2}>{label}</Text>
     </View>
   );
 }
@@ -270,7 +295,7 @@ function EmptyState({ emoji, icon, image, title, hint, action }) {
           importantForAccessibility="no"
         />
       ) : icon ? <View style={styles.emptyIcon}><Icon name={icon} size={30} color={colors.accent} /></View> : <Text style={styles.emptyEmoji}>{emoji}</Text>}
-      <Text style={[typography.title, styles.emptyTitle]}>{title}</Text>
+      <Text style={[typography.title, styles.emptyTitle]} accessibilityRole="header">{title}</Text>
       {hint ? <Text style={[typography.small, styles.emptyHint]}>{hint}</Text> : null}
       {action}
     </View>
@@ -337,6 +362,7 @@ export {
   Stat,
   Notice,
   EmptyState,
+  LoadingState,
 };
 
 export const MemoCard = memo(Card);
@@ -347,6 +373,7 @@ export const MemoStat = memo(Stat);
 export const MemoPrimaryButton = memo(PrimaryButton);
 export const MemoFab = memo(Fab);
 export const MemoEmptyState = memo(EmptyState);
+export const MemoLoadingState = memo(LoadingState);
 
 export { ChipScroller };
 
@@ -405,7 +432,7 @@ const styles = themedStyles({
     backgroundColor: colors.surfaceAlt,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm + 1,
-    minHeight: 48,
+    minHeight: interaction.minimumTouchTarget,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -416,8 +443,8 @@ const styles = themedStyles({
   chipScrollContent: { gap: spacing.sm, paddingRight: layout.gutter },
   chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
 
-  pill: { borderRadius: radius.pill, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, alignSelf: 'flex-start' },
-  pillLabel: { ...typography.overline, letterSpacing: 0.2 },
+  pill: { borderRadius: radius.pill, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, alignSelf: 'flex-start', justifyContent: 'center' },
+  pillLabel: { ...typography.overline, letterSpacing: 0.2, flexShrink: 1 },
 
   textButton: { paddingHorizontal: spacing.md, paddingVertical: spacing.md, minHeight: 48, justifyContent: 'center' },
   button: {
@@ -469,6 +496,20 @@ const styles = themedStyles({
 
   notice: { borderRadius: radius.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.sm + 1 },
   noticeText: { ...typography.caption, fontSize: 12.5 },
+
+  loading: {
+    minHeight: interaction.comfortableControlHeight,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    borderRadius: radius.md,
+    backgroundColor: colors.surfaceAlt,
+  },
+  loadingCompact: { alignSelf: 'flex-start', backgroundColor: 'transparent', paddingHorizontal: 0 },
+  loadingLabel: { ...typography.small, color: colors.textSecondary, flexShrink: 1 },
 
   empty: { alignItems: 'center', paddingVertical: spacing.xxxl, gap: spacing.sm },
   emptyIllustration: { width: 176, height: 120, marginBottom: spacing.xs },

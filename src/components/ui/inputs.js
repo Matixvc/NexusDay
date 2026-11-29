@@ -1,5 +1,5 @@
 import { Pressable, Text, TextInput, View } from 'react-native';
-import { themedStyles, colors, palette, radius, spacing, typography } from '../../theme/theme';
+import { themedStyles, colors, interaction, palette, radius, spacing, typography } from '../../theme/theme';
 import { Icon } from '../Icon';
 
 export function Field({ label, children, hint, error }) {
@@ -7,7 +7,7 @@ export function Field({ label, children, hint, error }) {
     <View style={styles.field}>
       <Text style={typography.overline}>{label}</Text>
       {children}
-      {error ? <Text style={styles.error}>{error}</Text> : hint ? <Text style={styles.hint}>{hint}</Text> : null}
+      {error ? <Text style={styles.error} accessibilityRole="alert" accessibilityLiveRegion="polite">{error}</Text> : hint ? <Text style={styles.hint}>{hint}</Text> : null}
     </View>
   );
 }
@@ -25,6 +25,8 @@ export function TextField({
   hint,
   error,
   disabled = false,
+  accessibilityLabel,
+  accessibilityHint,
   style,
 }) {
   return (
@@ -40,7 +42,9 @@ export function TextField({
         returnKeyType={returnKeyType}
         onSubmitEditing={onSubmitEditing}
         editable={!disabled}
-        accessibilityState={{ disabled }}
+        accessibilityLabel={accessibilityLabel || label}
+        accessibilityHint={accessibilityHint || hint}
+        accessibilityState={{ disabled, invalid: Boolean(error) }}
         style={[styles.input, error ? styles.inputError : null, disabled ? styles.disabled : null, style]}
         selectionColor={colors.accent}
         cursorColor={colors.accent}
@@ -49,7 +53,7 @@ export function TextField({
   );
 }
 
-export function TextArea({ label, value, onChangeText, placeholder, minHeight = 96, autoFocus, hint, error, disabled = false, style }) {
+export function TextArea({ label, value, onChangeText, placeholder, minHeight = 96, autoFocus, hint, error, disabled = false, accessibilityLabel, accessibilityHint, style }) {
   return (
     <Field label={label} hint={hint} error={error}>
       <TextInput
@@ -61,7 +65,9 @@ export function TextArea({ label, value, onChangeText, placeholder, minHeight = 
         textAlignVertical="top"
         autoFocus={autoFocus}
         editable={!disabled}
-        accessibilityState={{ disabled }}
+        accessibilityLabel={accessibilityLabel || label}
+        accessibilityHint={accessibilityHint || hint}
+        accessibilityState={{ disabled, invalid: Boolean(error) }}
         style={[styles.input, styles.textArea, error ? styles.inputError : null, disabled ? styles.disabled : null, { minHeight }, style]}
         selectionColor={colors.accent}
         cursorColor={colors.accent}
@@ -163,7 +169,7 @@ const styles = themedStyles({
     paddingVertical: spacing.md,
     ...typography.body,
     color: colors.text,
-    minHeight: 52,
+    minHeight: interaction.comfortableControlHeight,
   },
   inputError: { borderColor: colors.danger, borderWidth: 2 },
   textArea: { paddingTop: spacing.md, paddingBottom: spacing.md, lineHeight: 21 },

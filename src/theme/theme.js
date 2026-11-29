@@ -75,6 +75,12 @@ export const radius = { sm: 10, md: 14, lg: 18, xl: 22, sheet: 28, pill: 999 };
 
 export const layout = { gutter: 20, listGap: 10, fabInset: 24 };
 
+/** Android interaction sizes shared by controls and accessibility-focused states. */
+export const interaction = {
+  minimumTouchTarget: 48,
+  comfortableControlHeight: 52,
+};
+
 export const manropeFontFamily = 'Manrope';
 
 export const typography = {

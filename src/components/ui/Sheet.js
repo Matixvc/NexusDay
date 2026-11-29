@@ -57,7 +57,7 @@ export function Sheet({ visible, onClose, title, subtitle, children, scrollable 
             <View style={styles.grabber} />
             <View style={[styles.header, responsive.headerStacked ? styles.headerStacked : null]}>
               <View style={styles.headerText}>
-                <Text style={typography.title} numberOfLines={responsive.fontScale >= 1.5 ? undefined : 2}>
+                <Text style={typography.title} accessibilityRole="header" numberOfLines={responsive.fontScale >= 1.5 ? undefined : 2}>
                   {title}
                 </Text>
                 {subtitle ? (
@@ -99,6 +99,8 @@ export function ConfirmSheet({ visible, onClose, onConfirm, title, message, conf
       <View style={styles.confirmRow}>
         <TextButton label="Cancelar" tone="ghost" onPress={onClose} style={styles.confirmButton} />
         <Pressable
+          accessibilityLabel={confirmLabel}
+          accessibilityRole="button"
           onPress={() => {
             onConfirm();
             onClose();
@@ -124,6 +126,9 @@ export function OptionSheet({ visible, onClose, title, options, value, onSelect 
           return (
             <Pressable
               key={String(option.value)}
+              accessibilityRole="radio"
+              accessibilityLabel={option.label}
+              accessibilityState={{ selected }}
               onPress={() => {
                 onSelect(option.value);
                 onClose();

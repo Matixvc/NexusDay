@@ -1,6 +1,6 @@
 import { memo, useEffect, useState } from 'react';
 import { Animated, Pressable, Text, View } from 'react-native';
-import { themedStyles, colors, radius, spacing, typography } from '../../theme/theme';
+import { themedStyles, colors, interaction, radius, spacing, typography } from '../../theme/theme';
 import { select as selectHaptic } from '../../services/haptics';
 
 /**
@@ -13,7 +13,7 @@ import { select as selectHaptic } from '../../services/haptics';
  * the row: used where a title right above already names the control, so the two never end up
  * competing for the same line of space.
  */
-function Switch({ value, onValueChange, label, disabled, hideLabel }) {
+function Switch({ value, onValueChange, label, disabled, hideLabel, accessibilityLabel, accessibilityHint }) {
   // `useState` with a lazy initializer keeps one stable Animated.Value without a ref.
   const [progress] = useState(() => new Animated.Value(value ? 1 : 0));
 
@@ -43,7 +43,8 @@ function Switch({ value, onValueChange, label, disabled, hideLabel }) {
       disabled={disabled}
       accessibilityRole="switch"
       accessibilityState={{ checked: Boolean(value), disabled: Boolean(disabled) }}
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel || label}
+      accessibilityHint={accessibilityHint}
       hitSlop={8}
       style={({ pressed }) => [styles.hit, pressed && !disabled ? styles.pressed : null]}
     >
@@ -64,7 +65,7 @@ function SwitchRow({ title, hint, value, onValueChange, disabled, accessory }) {
         {hint ? <Text style={typography.caption}>{hint}</Text> : null}
       </View>
       {accessory}
-      <Switch value={value} onValueChange={onValueChange} label={title} disabled={disabled} hideLabel />
+      <Switch value={value} onValueChange={onValueChange} label={title} accessibilityHint={hint} disabled={disabled} hideLabel />
     </View>
   );
 }
@@ -74,7 +75,7 @@ export { Switch, SwitchRow };
 export default memo(Switch);
 
 const styles = themedStyles({
-  hit: { minWidth: 48, minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm },
+  hit: { minWidth: interaction.minimumTouchTarget, minHeight: interaction.minimumTouchTarget, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm },
   pressed: { opacity: 0.7 },
   disabled: { opacity: 0.4 },
   track: { width: 44, height: 26, borderRadius: radius.pill, justifyContent: 'center' },
