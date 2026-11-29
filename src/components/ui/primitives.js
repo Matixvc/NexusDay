@@ -2,7 +2,7 @@ import { memo, useCallback, useEffect, useRef } from 'react';
 import { ActivityIndicator, Image, Pressable, ScrollView, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { themedStyles, colors, layout, radius, shadow, spacing, typography } from '../../theme/theme';
+import { themedStyles, colors, componentColors, layout, radius, shadow, spacing, typography } from '../../theme/theme';
 import { useSwipeLockActions } from '../../context/SwipeLockContext';
 import { navigateToRoute } from '../../navigation/navigateToRoute';
 import { tap as tapHaptic } from '../../services/haptics';
@@ -56,8 +56,9 @@ export function Screen({ title, subtitle, headerLeft, headerRight, children, con
 
 /** Elevated container used for every list item and group of controls. */
 function Card({ children, style, accent, onPress, dimmed, disabled = false, variant = 'standard', accessibilityLabel, accessibilityHint, accessibilityState, accessibilityActions, onAccessibilityAction }) {
+  const roles = componentColors();
   const body = (
-    <View style={[styles.card, variant === 'tinted' ? styles.cardTinted : null, variant === 'featured' ? styles.cardFeatured : null, accent ? styles.cardWithAccent : null, dimmed ? styles.dimmed : null, style]}>
+    <View style={[styles.card, { backgroundColor: roles.cardSurface }, variant === 'tinted' ? styles.cardTinted : null, variant === 'featured' ? [styles.cardFeatured, { backgroundColor: roles.featuredSurface, borderColor: roles.featuredBorder }] : null, accent ? styles.cardWithAccent : null, dimmed ? styles.dimmed : null, style]}>
       {accent ? <View style={[styles.accentBar, { backgroundColor: accent }]} /> : null}
       {children}
     </View>
@@ -84,10 +85,11 @@ function Card({ children, style, accent, onPress, dimmed, disabled = false, vari
 
 function SectionTitle({ title, count, right, variant = 'compact' }) {
   const editorial = variant === 'editorial';
+  const roles = componentColors();
   return (
     <View style={[styles.sectionRow, editorial ? styles.sectionEditorial : null]}>
       <View style={[styles.sectionLeft, editorial ? styles.sectionEditorialLeft : null]}>
-        {editorial ? <View style={styles.sectionAccent} /> : null}
+        {editorial ? <View style={[styles.sectionAccent, { backgroundColor: roles.identity }]} /> : null}
         <Text style={editorial ? styles.sectionEditorialTitle : typography.overline} accessibilityRole="header">
           {title}
         </Text>
@@ -122,7 +124,7 @@ function Chip({ label, selected, onPress, color, compact, disabled = false, acce
           compact ? styles.chipLabelCompact : null,
           selected ? { color: tint, fontWeight: '700' } : null,
         ]}
-        numberOfLines={1}
+        numberOfLines={2}
       >
         {label}
       </Text>
@@ -136,6 +138,8 @@ function Pill({ label, tone = 'neutral', style }) {
     accent: { backgroundColor: colors.accentSoft, color: colors.accent },
     danger: { backgroundColor: colors.dangerSoft, color: colors.danger },
     warning: { backgroundColor: colors.warningSoft, color: colors.warning },
+    success: { backgroundColor: colors.mintSoft, color: colors.mint },
+    coral: { backgroundColor: colors.coralSoft, color: colors.coral },
     outline: { backgroundColor: 'transparent', color: colors.accent, borderColor: colors.accent, borderWidth: 1 },
   };
   const active = tones[tone] || tones.neutral;
@@ -165,7 +169,7 @@ function TextButton({ label, onPress, tone = 'primary', disabled, style }) {
         style,
       ]}
     >
-      <Text style={[typography.bodyStrong, { color: tones[tone] || tones.primary }]} numberOfLines={1}>
+      <Text style={[typography.bodyStrong, { color: tones[tone] || tones.primary }]} numberOfLines={2}>
         {label}
       </Text>
     </Pressable>
@@ -174,14 +178,17 @@ function TextButton({ label, onPress, tone = 'primary', disabled, style }) {
 
 function Button({ label, onPress, variant = 'primary', disabled = false, loading = false, style, icon }) {
   const inactive = disabled || loading;
+  const roles = componentColors();
   const variants = {
-    primary: { container: styles.buttonPrimary, text: styles.buttonPrimaryText },
-    secondary: { container: styles.buttonSecondary, text: styles.buttonSecondaryText },
+    primary: { container: [styles.buttonPrimary, { backgroundColor: roles.identity }], text: [styles.buttonPrimaryText, { color: roles.identityInk }] },
+    secondary: { container: [styles.buttonSecondary, { backgroundColor: roles.secondarySurface }], text: styles.buttonSecondaryText },
     ghost: { container: styles.buttonGhost, text: styles.buttonGhostText },
     destructive: { container: styles.buttonDestructive, text: styles.buttonDestructiveText },
   };
   const active = variants[variant] || variants.primary;
-  const indicatorColor = variant === 'primary' ? colors.accentInk : active.text.color;
+  const primaryVariant = variant === 'primary' || !variants[variant];
+  const activeTextColor = primaryVariant ? roles.identityInk : active.text.color;
+  const indicatorColor = activeTextColor;
 
   const handlePress = useCallback(() => {
     if (inactive) return;
@@ -198,7 +205,7 @@ function Button({ label, onPress, variant = 'primary', disabled = false, loading
       accessibilityState={{ disabled: inactive, busy: loading }}
       style={({ pressed }) => [styles.button, active.container, inactive ? styles.disabled : null, pressed && !inactive ? styles.buttonPressed : null, style]}
     >
-      {loading ? <ActivityIndicator size="small" color={indicatorColor} /> : icon ? <Icon name={icon} size={19} color={active.text.color} /> : null}
+      {loading ? <ActivityIndicator size="small" color={indicatorColor} /> : icon ? <Icon name={icon} size={19} color={activeTextColor} /> : null}
       <Text style={[typography.label, active.text]} numberOfLines={2}>{label}</Text>
     </Pressable>
   );
@@ -209,15 +216,16 @@ function PrimaryButton({ label, onPress, disabled, style }) {
 }
 
 function Fab({ onPress, label = 'Agregar' }) {
+  const roles = componentColors();
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label === '+' ? 'Agregar' : label}
       accessibilityHint="Abre el formulario para crear un elemento."
-      style={({ pressed }) => [styles.fab, shadow.fab, pressed ? styles.pressed : null]}
+      style={({ pressed }) => [styles.fab, { backgroundColor: roles.identity }, shadow.fab, pressed ? styles.pressed : null]}
     >
-      <Icon name="plus" size={24} color={colors.accentInk} />
+      <Icon name="plus" size={24} color={roles.identityInk} />
     </Pressable>
   );
 }

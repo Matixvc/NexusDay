@@ -3,7 +3,7 @@ import { Animated, Image, Pressable, Text, View } from 'react-native';
 import { Icon } from '../../components/Icon';
 import { Pill, SectionTitle, TextButton } from '../../components/ui/primitives';
 import { dailyCommitmentSummary, formatTimeUntil } from '../../services/dashboard';
-import { themedStyles, colors, radius, spacing, typography } from '../../theme/theme';
+import { themedStyles, colors, currentSurface, radius, spacing, typography } from '../../theme/theme';
 import { formatDateShort, formatTime, relativeDayLabel } from '../../utils/dates';
 
 function timeRange(item) {
@@ -26,6 +26,7 @@ function ActivityIdentity({ item, compact = false }) {
 }
 
 export const CurrentActivitySection = memo(function CurrentActivitySection({ current, concurrent = [], dayState, weekdayLabel, todayCommitments, artwork, onOpenSchedule }) {
+  const isNex = currentSurface().id === 'nex';
   const emptyCopy = {
     unconfigured: ['Tu día empieza aquí', 'Configura tu horario o una rutina para construir tu primera agenda.'],
     free: ['Hoy tienes espacio', 'No hay actividades programadas para este día.'],
@@ -42,14 +43,14 @@ export const CurrentActivitySection = memo(function CurrentActivitySection({ cur
           <Text style={typography.h2} accessibilityRole="header">Mi día</Text>
           <Text style={typography.caption}>{dailyCommitmentSummary(weekdayLabel, todayCommitments)}</Text>
         </View>
-        <TextButton label="Ver horario" tone="ghost" onPress={onOpenSchedule} />
+        <TextButton label="Ver horario completo" tone="ghost" onPress={onOpenSchedule} />
       </View>
-      <View style={[styles.nowSurface, current ? styles.nowSurfaceActive : null]}>
+      <View style={[styles.nowSurface, isNex ? styles.nowSurfaceNex : null, current ? styles.nowSurfaceActive : null]}>
         {artwork ? <Image source={artwork} style={styles.nowArtwork} resizeMode="cover" accessible={false} importantForAccessibility="no" /> : null}
         <View style={styles.nowContent}>
           {current ? (
             <>
-              <Pill label="En curso" tone="accent" style={styles.nowPill} />
+              <Pill label="En curso" tone="success" style={styles.nowPill} />
               <ActivityIdentity item={current} />
               <Text style={[typography.bodyStrong, styles.countdown]}>{formatTimeUntil(current.minutesRemaining)?.replace(/^En /, 'Termina en ') || 'Finaliza ahora'}</Text>
             </>
@@ -70,7 +71,7 @@ export const CurrentActivitySection = memo(function CurrentActivitySection({ cur
           {concurrent.map((item) => (
             <View key={item.id} style={styles.concurrentRow}>
               <ActivityIdentity item={item} compact />
-              <Pill label="En curso" tone="accent" />
+              <Pill label="En curso" tone="success" />
             </View>
           ))}
         </View>
@@ -186,8 +187,9 @@ const styles = themedStyles({
   section: { gap: spacing.md },
   sectionKicker: { color: colors.accent, letterSpacing: 1.1 },
   nowSection: { gap: spacing.md },
-  nowHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md },
+  nowHeader: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md },
   nowSurface: { minHeight: 132, borderRadius: radius.xl, backgroundColor: colors.elevated, borderWidth: 1, borderColor: colors.border, overflow: 'hidden', shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 3 },
+  nowSurfaceNex: { shadowOpacity: 0, shadowRadius: 0, elevation: 0 },
   nowSurfaceActive: { borderColor: colors.accent },
   nowArtwork: { width: '100%', height: 72, backgroundColor: colors.surfaceAlt },
   nowContent: { padding: spacing.lg, gap: spacing.sm },

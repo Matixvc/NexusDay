@@ -63,20 +63,20 @@ export const SURFACE_MODES = [
   },
   {
     id: 'nex', label: 'Nex',
-    hint: 'Grafito y carbón con acentos definidos, tarjetas elegantes y jerarquía firme.',
-    dark: true, statusBar: 'light', swatch: ['#15121D', '#B9A7FF'],
+    hint: 'Violeta profundo, superficies serenas y acentos personales con jerarquía firme.',
+    dark: true, statusBar: 'light', swatch: ['#100E17', '#C2B1FF'],
     tokens: {
-      background: '#15121D', elevated: '#1C1827', surface: '#231E31', surfaceAlt: '#2B253B', surfacePlus: '#352E47',
-      border: '#443B59', borderStrong: '#817497', text: '#F8F5FC', textSecondary: '#D7CFE3', textMuted: '#ADA3BC',
+      background: '#100E17', elevated: '#181421', surface: '#211B2D', surfaceAlt: '#2A2239', surfacePlus: '#362C49',
+      border: '#3C324E', borderStrong: '#7D708F', text: '#FAF7FF', textSecondary: '#DDD5E8', textMuted: '#B5AABD',
       scrim: 'rgba(8, 6, 13, 0.71)', scrimStrong: 'rgba(8, 6, 13, 0.87)', scrimMax: 'rgba(8, 6, 13, 0.95)',
-      panel: 'rgba(35, 30, 49, 0.85)', panelStrong: 'rgba(35, 30, 49, 0.98)',
-      mint: '#62DED3', mintSoft: 'rgba(98, 222, 211, 0.16)', mintInk: '#062622',
-      amber: '#FFC77D', amberSoft: 'rgba(255, 199, 125, 0.17)', amberInk: '#301900',
-      coral: '#FF8FAF', coralSoft: 'rgba(255, 143, 175, 0.17)', coralInk: '#370617',
-      violet: '#B9A7FF', violetSoft: 'rgba(185, 167, 255, 0.18)', violetInk: '#201538',
-      editorialSurface: '#302746', editorialInk: '#F0E9FF', selectedSurface: '#3A3053', progressTrack: '#493D66',
-      violetContainer: '#493B70', onVioletContainer: '#F4F0FF', mintContainer: '#194340', onMintContainer: '#C9FFF9',
-      coralContainer: '#51283A', onCoralContainer: '#FFE5ED', amberContainer: '#4E3820', onAmberContainer: '#FFE9C9',
+      panel: 'rgba(33, 27, 45, 0.85)', panelStrong: 'rgba(33, 27, 45, 0.98)',
+      mint: '#69E2D5', mintSoft: 'rgba(105, 226, 213, 0.16)', mintInk: '#062824',
+      amber: '#FFD08A', amberSoft: 'rgba(255, 208, 138, 0.17)', amberInk: '#321B00',
+      coral: '#FF9BB8', coralSoft: 'rgba(255, 155, 184, 0.17)', coralInk: '#390719',
+      violet: '#C2B1FF', violetSoft: 'rgba(194, 177, 255, 0.18)', violetInk: '#21163A',
+      editorialSurface: '#2E2540', editorialInk: '#F2ECFF', selectedSurface: '#3A3053', progressTrack: '#4B3E69',
+      violetContainer: '#493B70', onVioletContainer: '#F6F2FF', mintContainer: '#194440', onMintContainer: '#CEFFF9',
+      coralContainer: '#52293B', onCoralContainer: '#FFE8EF', amberContainer: '#503A21', onAmberContainer: '#FFECD0',
       warning: '#FFD166', warningSoft: 'rgba(255, 209, 102, 0.13)', danger: '#FF7188', dangerSoft: 'rgba(255, 113, 136, 0.14)',
     },
   },
@@ -126,4 +126,20 @@ export function findTokenCollisions(tokens) {
     else seen.set(value, name);
   });
   return clashes;
+}
+
+/** Component roles keep historical accents personal while giving Nex a violet structure. */
+export function resolveComponentRoles(surface, accent) {
+  const isNex = surface.id === 'nex';
+  return {
+    isNex,
+    identity: isNex ? surface.tokens.violet : accent.accent,
+    identitySoft: isNex ? surface.tokens.violetSoft : accent.accentSoft,
+    identityInk: isNex ? surface.tokens.violetInk : accent.accentInk,
+    cardSurface: isNex ? surface.tokens.surface : surface.tokens.editorialSurface,
+    secondarySurface: isNex ? surface.tokens.surfacePlus : surface.tokens.surfaceAlt,
+    featuredSurface: isNex ? surface.tokens.violetContainer : surface.tokens.selectedSurface,
+    featuredInk: isNex ? surface.tokens.onVioletContainer : surface.tokens.text,
+    featuredBorder: surface.tokens.violet,
+  };
 }

@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { themedStyles, colors, radius, spacing, typography } from '../theme/theme';
 import { useAppData } from '../context/AppDataContext';
@@ -60,7 +60,7 @@ function minutesOf(value) {
   return (hour || 0) * 60 + (minute || 0);
 }
 
-export default function ScheduleScreen({ navigation }) {
+export default function ScheduleScreen({ navigation, route }) {
   const { activities, addActivity, updateActivity, removeActivity, addNote, addEvent } = useAppData();
 
   const todayIndex = weekdayIndex(new Date());
@@ -73,6 +73,7 @@ export default function ScheduleScreen({ navigation }) {
   const [exactAlarmPermission, setExactAlarmPermission] = useState({ status: 'checking', granted: false });
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
+  const handledCreateRequest = useRef(null);
   // El "Centro de Asignatura": al tocar una materia se abre este sheet con las 4 acciones
   // directas en lugar del formulario de edición. Guarda solo el id y la actividad se deriva
   // siempre de `activities` abajo, para que el sheet refleje al instante un cambio (suspender,
@@ -118,17 +119,25 @@ export default function ScheduleScreen({ navigation }) {
     return rest ? `en ${hours} h ${rest} min` : `en ${hours} h`;
   }, [upcoming]);
 
-  const refreshExactPermission = async () => {
+  const refreshExactPermission = useCallback(async () => {
     const result = await getExactAlarmPermission();
     setExactAlarmPermission(result);
     return result;
-  };
+  }, []);
 
-  const openCreate = () => {
+  const openCreate = useCallback(() => {
     refreshExactPermission();
     const values = { ...BLANK() };
     setSheet({ mode: 'create', values, initialValues: values });
-  };
+  }, [refreshExactPermission]);
+
+  useEffect(() => {
+    const intent = route.params?.editorIntent;
+    if (intent?.action !== 'create' || !intent.requestId || handledCreateRequest.current === intent.requestId) return;
+    handledCreateRequest.current = intent.requestId;
+    navigation.setParams({ editorIntent: undefined });
+    openCreate();
+  }, [navigation, openCreate, route.params?.editorIntent]);
 
   const openEdit = (item) => {
     refreshExactPermission();

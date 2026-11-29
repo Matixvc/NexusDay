@@ -23,6 +23,8 @@ const tabMetadata = fs.readFileSync(path.join(root, 'src/navigation/tabMetadata.
 const accordion = fs.readFileSync(path.join(root, 'src/components/ui/Accordion.js'), 'utf8');
 const navigation = fs.readFileSync(path.join(root, 'src/navigation/RootNavigator.js'), 'utf8');
 const primitives = fs.readFileSync(path.join(root, 'src/components/ui/primitives.js'), 'utf8');
+const surfaces = fs.readFileSync(path.join(root, 'src/theme/surfaces.js'), 'utf8');
+const appHeader = fs.readFileSync(path.join(root, 'src/components/ui/AppHeader.js'), 'utf8');
 const app = fs.readFileSync(path.join(root, 'App.js'), 'utf8');
 const appConfig = JSON.parse(fs.readFileSync(path.join(root, 'app.json'), 'utf8')).expo;
 
@@ -58,7 +60,15 @@ assert.match(media, /controllerRef\.current = \{ finishTake: recorder\.finishTak
 assert.match(calendar, /<Fab onPress=\{\(\) => setCreateSheetOpen\(true\)\} label="Crear en Calendario" \/>/, 'El acceso de creación del calendario debe anunciar su propósito.');
 assert.match(home, /CurrentActivitySection[\s\S]*TimedAgendaSection[\s\S]*AnytimeSection/, 'Inicio debe mantener la jerarquía editorial Ahora, Después y En cualquier momento.');
 assert.match(homeSections, /title="Después"[\s\S]*styles\.timeline/, 'Los próximos eventos y clases deben compartir una agenda agrupada y legible.');
-assert.match(primitives, /variant === 'featured' \? styles\.cardFeatured/, 'El sistema compartido debe exponer un tratamiento visual para contenido destacado.');
+assert.match(primitives, /variant === 'featured' \? \[styles\.cardFeatured/, 'El sistema compartido debe exponer un tratamiento visual para contenido destacado.');
+assert.match(surfaces, /function resolveComponentRoles[\s\S]*?isNex \? surface\.tokens\.violet : accent\.accent/, 'Nex debe resolver una identidad estructural violeta sin borrar los acentos histÃ³ricos.');
+assert.match(primitives, /primary:[^\n]*roles\.identity[\s\S]*?roles\.identityInk/, 'Los botones principales deben compartir la identidad estructural del tema.');
+assert.match(primitives, /function Fab[\s\S]*?roles\.identity[\s\S]*?roles\.identityInk/, 'El FAB debe compartir la identidad estructural y su tinta accesible.');
+assert.match(primitives, /success: \{ backgroundColor: colors\.mintSoft, color: colors\.mint \}/, 'El estado de progreso debe conservar el rol semÃ¡ntico menta.');
+assert.match(primitives, /coral: \{ backgroundColor: colors\.coralSoft, color: colors\.coral \}/, 'El rol expresivo coral debe seguir disponible sin reemplazar danger.');
+assert.match(primitives, /danger: \{ backgroundColor: colors\.dangerSoft, color: colors\.danger \}/, 'Los errores y estados destructivos deben conservar danger.');
+assert.match(primitives, /selected \? \{ backgroundColor: colors\.selectedSurface, borderColor: tint/, 'Los chips seleccionados deben seguir mostrando el acento personal del usuario.');
+assert.match(appHeader, /roles\.isNex \? styles\.ruleNex : null/, 'La jerarquÃ­a ampliada del encabezado debe limitarse a Nex.');
 assert.match(primitives, /sectionLeft: \{[^}]*flexShrink: 1, minWidth: 0/, 'Los encabezados de sección deben poder adaptarse a textos largos.');
 assert.ok(!/route:\s*'Hábitos'|route:\s*'Gastos'/.test(home), 'Inicio no debe ofrecer accesos redundantes a Hábitos o Gastos.');
 assert.ok(/data\.currentActivity/.test(home) && /navigation\.navigate\('Horario'\)/.test(home), 'Inicio debe presentar la actividad actual y enlazar al horario completo.');

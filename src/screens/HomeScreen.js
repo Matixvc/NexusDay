@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { AccessibilityInfo, AppState, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -49,6 +49,7 @@ export default function HomeScreen({ navigation }) {
   const [clockTimestamp, setClockTimestamp] = useState(() => Date.now());
   const [pendingRoutineIds, setPendingRoutineIds] = useState(() => new Set());
   const [routineFeedback, setRoutineFeedback] = useState(null);
+  const createRequestSequence = useRef(0);
 
   useFocusEffect(
     useCallback(() => {
@@ -117,6 +118,12 @@ export default function HomeScreen({ navigation }) {
   const goToSettings = useCallback(() => navigation.navigate('Ajustes'), [navigation]);
   const goToSchedule = useCallback(() => navigation.navigate('Horario'), [navigation]);
   const goToRoutines = useCallback(() => navigation.navigate('Mi rutina'), [navigation]);
+  const nextCreateIntent = useCallback(() => ({
+    action: 'create',
+    requestId: `${Date.now()}-${++createRequestSequence.current}`,
+  }), []);
+  const createClass = useCallback(() => navigation.navigate('Horario', { editorIntent: nextCreateIntent() }), [navigation, nextCreateIntent]);
+  const createRoutine = useCallback(() => navigation.navigate('Mi rutina', { editorIntent: nextCreateIntent() }), [navigation, nextCreateIntent]);
   const openDayItem = useCallback((item) => {
     if (item.kind === 'event') {
       const destination = eventDestination({ id: item.sourceId, dateKey: item.dateKey });
@@ -175,14 +182,6 @@ export default function HomeScreen({ navigation }) {
           />
         ) : (
           <>
-          <Card variant="featured" style={styles.organizeCard} accessibilityLabel="Organizar mi día">
-            <Text style={[typography.title, styles.organizeTitle]}>Organizar mi día</Text>
-            <Text style={[typography.small, styles.organizeHint]}>Ajusta tu semana o tus rutinas desde un mismo lugar.</Text>
-            <View style={styles.organizeActions}>
-              <Button label="Mi horario semanal" icon="schedule" onPress={goToSchedule} style={styles.organizeButton} />
-              <Button label="Mis rutinas" icon="checkCircle" variant="secondary" onPress={goToRoutines} style={styles.organizeButton} />
-            </View>
-          </Card>
           <CurrentActivitySection
             current={data.currentActivity}
             concurrent={data.concurrentActivities}
@@ -193,7 +192,6 @@ export default function HomeScreen({ navigation }) {
               ? data.dayState === 'free' ? FREE_DAY_ART : data.currentActivity ? NEX_HOME_ART : SCHEDULE_ART
               : null}
             onOpenSchedule={goToSchedule}
-            onManageRoutines={goToRoutines}
           />
 
           <TimedAgendaSection
@@ -209,7 +207,17 @@ export default function HomeScreen({ navigation }) {
             reduceMotion={settings?.reduceMotion === true}
             onToggleRoutine={toggleRoutineFromHome}
             onOpenSchedule={goToSchedule}
+            onManageRoutines={goToRoutines}
           />
+
+          <Card variant="featured" style={[styles.organizeCard, surfaceId === 'nex' ? styles.organizeCardNex : null]} accessibilityLabel="Organizar mi día">
+            <Text style={[typography.title, styles.organizeTitle]}>Organizar mi día</Text>
+            <Text style={[typography.small, styles.organizeHint]}>Añade lo que dará forma a tus próximos días.</Text>
+            <View style={styles.organizeActions}>
+              <Button label="Añadir clase" icon="schedule" onPress={createClass} style={styles.organizeButton} />
+              <Button label="Nueva rutina" icon="checkCircle" variant="secondary" onPress={createRoutine} style={styles.organizeButton} />
+            </View>
+          </Card>
 
           {routineFeedback ? (
             <Text style={[typography.caption, styles.routineFeedback]}>{routineFeedback}</Text>
@@ -253,6 +261,7 @@ const styles = themedStyles({
   bannerActions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm, marginTop: spacing.md },
   bannerButton: { flex: 0, alignSelf: 'flex-start', paddingHorizontal: spacing.xl },
   organizeCard: { borderColor: colors.violet, paddingVertical: spacing.lg, shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 3 },
+  organizeCardNex: { shadowOpacity: 0, shadowRadius: 0, elevation: 0 },
   organizeTitle: { color: colors.text },
   organizeHint: { marginTop: spacing.xs, maxWidth: 360 },
   organizeActions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.md },

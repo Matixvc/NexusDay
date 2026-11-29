@@ -1,5 +1,6 @@
-import { useMemo, useRef, useState } from 'react';
-import { Image, Keyboard, Pressable, Text, TextInput, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { usePreventRemove } from '@react-navigation/native';
+import { AccessibilityInfo, Image, Keyboard, Pressable, Text, TextInput, View } from 'react-native';
 import { Screen, Card, Button, Chip, Pill, SectionTitle, TextButton } from '../components/ui/primitives';
 import { ConfirmSheet, Sheet } from '../components/ui/Sheet';
 import { Switch } from '../components/ui/Switch';
@@ -29,7 +30,7 @@ function operationMessage(error) {
   return 'No se pudo guardar en este teléfono. Tus cambios anteriores siguen disponibles.';
 }
 
-export default function RoutinesScreen() {
+export default function RoutinesScreen({ navigation, route }) {
   const {
     routines, routinesBusy, routinesHydrated, routinesRecoveryError, createRoutine, updateRoutine,
     removeRoutine, toggleRoutineCompletion,
@@ -42,19 +43,45 @@ export default function RoutinesScreen() {
   const [permissionSheetOpen, setPermissionSheetOpen] = useState(false);
   const [exactAlarmPermission, setExactAlarmPermission] = useState({ status: 'checking', granted: false });
   const descriptionRef = useRef(null);
+  const nameRef = useRef(null);
   const startTimeRef = useRef(null);
   const endTimeRef = useRef(null);
   const customAlarmRef = useRef(null);
   const savingRef = useRef(false);
+  const handledCreateRequest = useRef(null);
+  const pendingNavigationActionRef = useRef(null);
   const today = todayKey();
   const selectedRoutine = useMemo(() => routines.find((item) => item.id === removeId), [routines, removeId]);
+  const formDirty = Boolean(form && JSON.stringify(form) !== JSON.stringify(formInitial));
 
-  const refreshExactPermission = async () => {
+  usePreventRemove(formDirty, ({ data }) => {
+    pendingNavigationActionRef.current = data.action;
+    setDiscardOpen(true);
+  });
+
+  const refreshExactPermission = useCallback(async () => {
     const result = await getExactAlarmPermission();
     setExactAlarmPermission(result);
     return result;
-  };
-  const openCreate = () => { setNotice(''); refreshExactPermission(); const values = { ...EMPTY_FORM, color: colors.accent }; setForm(values); setFormInitial(values); };
+  }, []);
+  const openCreate = useCallback(() => {
+    setNotice('');
+    refreshExactPermission();
+    const values = { ...EMPTY_FORM, color: colors.accent };
+    setForm(values);
+    setFormInitial(values);
+    requestAnimationFrame(() => {
+      nameRef.current?.focus();
+      AccessibilityInfo.announceForAccessibility('Editor de nueva rutina abierto.');
+    });
+  }, [refreshExactPermission]);
+  useEffect(() => {
+    const intent = route.params?.editorIntent;
+    if (intent?.action !== 'create' || !intent.requestId || handledCreateRequest.current === intent.requestId) return;
+    handledCreateRequest.current = intent.requestId;
+    navigation.setParams({ editorIntent: undefined });
+    openCreate();
+  }, [navigation, openCreate, route.params?.editorIntent]);
   const openEdit = (routine) => {
     setNotice('');
     refreshExactPermission();
@@ -69,8 +96,16 @@ export default function RoutinesScreen() {
     setFormInitial(values);
   };
   const requestClose = () => {
-    if (!form || JSON.stringify(form) === JSON.stringify(formInitial)) setForm(null);
+    if (!formDirty) { setForm(null); setFormInitial(null); }
     else setDiscardOpen(true);
+  };
+  const confirmDiscard = () => {
+    const action = pendingNavigationActionRef.current;
+    pendingNavigationActionRef.current = null;
+    setDiscardOpen(false);
+    setForm(null);
+    setFormInitial(null);
+    if (action) requestAnimationFrame(() => navigation.dispatch(action));
   };
   const patchForm = (patch) => setForm((current) => current ? ({ ...current, ...patch }) : current);
 
@@ -210,13 +245,14 @@ export default function RoutinesScreen() {
           <Text style={typography.bodyStrong}>No se pudieron leer las rutinas guardadas</Text>
           <Text style={typography.small}>No se modificarán esos datos automáticamente. Puedes recuperarlos importando una copia que incluya rutinas; una copia antigua se rechazará para evitar borrarlas.</Text>
         </Card> : null}
-        <Button label={form ? 'Cerrar editor' : 'Crear rutina'} icon={form ? undefined : 'plus'} onPress={() => (form ? requestClose() : openCreate())} disabled={routinesBusy || routinesRecoveryError} />
+        {!form ? <Button label="Crear rutina" icon="plus" onPress={openCreate} disabled={routinesBusy || routinesRecoveryError} /> : null}
 
         {form ? (
           <Card style={styles.editor}>
             <SectionTitle title={form.id ? 'Editar rutina' : 'Nueva rutina'} variant="editorial" />
             <Text style={typography.label}>Nombre *</Text>
             <TextInput
+              ref={nameRef}
               value={form.name}
               onChangeText={(name) => patchForm({ name })}
               placeholder="Ej. Estudio personal"
@@ -352,8 +388,8 @@ export default function RoutinesScreen() {
       </Screen>
       <ConfirmSheet
         visible={discardOpen}
-        onClose={() => setDiscardOpen(false)}
-        onConfirm={() => { setDiscardOpen(false); setForm(null); }}
+        onClose={() => { setDiscardOpen(false); pendingNavigationActionRef.current = null; }}
+        onConfirm={confirmDiscard}
         title="¿Descartar cambios?"
         message="Se perderán los cambios de esta rutina."
         confirmLabel="Descartar"

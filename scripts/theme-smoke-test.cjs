@@ -1,6 +1,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const crypto = require('node:crypto');
 
 const root = path.resolve(__dirname, '..');
 
@@ -51,6 +52,7 @@ const surfaceModule = loadPureModule('src/theme/surfaces.js', [
   'normalizeSurfaceId',
   'resolveSurfacePreference',
   'findTokenCollisions',
+  'resolveComponentRoles',
 ]);
 const accentModule = loadPureModule('src/theme/accents.js', [
   'ACCENT_THEMES',
@@ -69,6 +71,10 @@ const selectableIds = ['light', 'dark', 'nex'];
 const historicalAccentIds = ['verde', 'cian', 'azul', 'rojo', 'amarillo', 'purpura'];
 const tokenKeys = Object.keys(surfaces[0].tokens).sort();
 const colorfulRoleKeys = ['violet', 'violetSoft', 'violetInk', 'editorialSurface', 'editorialInk', 'selectedSurface', 'progressTrack', 'violetContainer', 'onVioletContainer', 'mintContainer', 'onMintContainer', 'coralContainer', 'onCoralContainer', 'amberContainer', 'onAmberContainer'];
+const stableSurfaceHashes = {
+  light: 'ca4f584ec9517390d52528443bc8073e0ea988e5450898727f2686ac192aeeb1',
+  dark: 'e74a6b5f9ae1abacaa47cb569bc7c599494ef3b4395bc3f87e9cdff441675f63',
+};
 
 assert(JSON.stringify(surfaces.map((mode) => mode.id)) === JSON.stringify(expectedIds), 'Deben existir exactamente Claro, Oscuro, Blanco y negro y Nex.');
 assert(JSON.stringify(surfaceModule.SELECTABLE_SURFACE_MODES.map((mode) => mode.id)) === JSON.stringify(selectableIds), 'Solo Blanco, Oscuro y Nex deben ofrecerse como temas seleccionables.');
@@ -87,6 +93,11 @@ assert(
 );
 assert(JSON.stringify(accents.map((accent) => accent.id)) === JSON.stringify(historicalAccentIds), 'Deben conservarse exactamente los seis acentos históricos.');
 assert(overlay, 'No se pudo leer el overlay real del runtime.');
+for (const [id, expectedHash] of Object.entries(stableSurfaceHashes)) {
+  const mode = surfaces.find((surface) => surface.id === id);
+  const actualHash = crypto.createHash('sha256').update(JSON.stringify(mode)).digest('hex');
+  assert(actualHash === expectedHash, `${id}: la identidad visual de Blanco/Oscuro no debe cambiar durante NEX-PRO-S2.`);
+}
 
 for (const surface of surfaces) {
   assert(colorfulRoleKeys.every((key) => key in surface.tokens), `${surface.id}: faltan roles cromáticos reutilizables.`);
@@ -111,6 +122,20 @@ for (const surface of surfaces) {
 
   for (const accent of accents) {
     const resolved = accentModule.resolveAccent(accent, surface.id);
+    const roles = surfaceModule.resolveComponentRoles(surface, resolved);
+    if (surface.id === 'nex') {
+      assert(roles.identity === tokens.violet, `nex/${accent.id}: la estructura debe permanecer violeta.`);
+      assert(roles.identityInk === tokens.violetInk, `nex/${accent.id}: la tinta estructural debe permanecer violeta.`);
+      assert(roles.cardSurface === tokens.surface, `nex/${accent.id}: las tarjetas deben usar la superficie Nex simplificada.`);
+      assert(roles.featuredSurface === tokens.violetContainer, `nex/${accent.id}: los destacados deben usar el contenedor violeta.`);
+    } else {
+      assert(roles.identity === resolved.accent, `${surface.id}/${accent.id}: el tema existente debe conservar su identidad por acento.`);
+      assert(roles.identityInk === resolved.accentInk, `${surface.id}/${accent.id}: el tema existente debe conservar su tinta por acento.`);
+      assert(roles.cardSurface === tokens.editorialSurface, `${surface.id}/${accent.id}: las tarjetas existentes no deben cambiar.`);
+      assert(roles.featuredSurface === tokens.selectedSurface, `${surface.id}/${accent.id}: los destacados existentes no deben cambiar.`);
+    }
+    assertContrast(`${surface.id}/${accent.id}.componentIdentity`, roles.identityInk, roles.identity);
+    assertContrast(`${surface.id}/${accent.id}.componentFeatured`, roles.featuredInk, roles.featuredSurface);
     if (surface.id === 'mono') {
       const values = [resolved.accent, resolved.accentInk];
       assert(values.every((value) => /^#([0-9a-f]{2})\1\1$/i.test(value)), 'Blanco y negro no puede mostrar cromas del acento.');

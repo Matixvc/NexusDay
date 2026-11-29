@@ -240,7 +240,7 @@ export function AppDataProvider({ children }) {
 
       // `resyncReminders` se ejecuta sobre los datos reales restaurados. Un fallo aquí no
       // revierte la restauración de datos.
-      let scheduledRoutineAlarmIds = [];
+      let scheduledRestoredNotificationIds = [];
       try {
         const patches = await resyncReminders({
           events: restoredEvents,
@@ -250,16 +250,26 @@ export function AppDataProvider({ children }) {
           activities: restoredActivities,
           routines: restoredRoutines,
         });
-        scheduledRoutineAlarmIds = patches.routinePatches?.map((patch) => patch.alarmNotificationId).filter(Boolean) || [];
+        scheduledRestoredNotificationIds = [
+          ...patches.eventPatches.map((patch) => patch.notificationId),
+          ...patches.birthdayPatches.map((patch) => patch.notificationId),
+          ...patches.habitPatches.map((patch) => patch.notificationId),
+          ...patches.activityPatches.map((patch) => patch.notificationId),
+          ...(patches.eventAlarmPatches || []).map((patch) => patch.alarmNotificationId),
+          ...(patches.birthdayAlarmPatches || []).map((patch) => patch.alarmNotificationId),
+          ...(patches.noteAlarmPatches || []).map((patch) => patch.alarmNotificationId),
+          ...(patches.routinePatches || []).map((patch) => patch.alarmNotificationId),
+        ].filter(Boolean);
         for (const [key, updates] of [
           [KEYS.events, patches.eventPatches], [KEYS.birthdays, patches.birthdayPatches],
           [KEYS.habits, patches.habitPatches], [KEYS.activities, patches.activityPatches],
         ]) {
           if (!updates.length) continue;
           const ids = new Map(updates.map(patch => [patch.id, patch.notificationId]));
-          await mutateLockedCollection(key, items => items.map(item =>
+          const committed = await mutateLockedCollection(key, items => items.map(item =>
             ids.has(item.id) ? { ...item, notificationId: ids.get(item.id) } : item
           ));
+          if (!committed) throw new Error('RESTORE_REMINDER_PATCH_FAILED');
         }
         for (const [key, updates] of [[KEYS.events, patches.eventAlarmPatches], [KEYS.birthdays, patches.birthdayAlarmPatches], [KEYS.notes, patches.noteAlarmPatches]]) {
           if (!updates?.length) continue;
@@ -285,7 +295,7 @@ export function AppDataProvider({ children }) {
         return { dataRestored: true, notificationsRecreated: patches.failures.length === 0 };
       } catch (error) {
         void error;
-        await Promise.all(scheduledRoutineAlarmIds.map((id) => Notif.cancelAlarm(id)));
+        await Promise.all(scheduledRestoredNotificationIds.map((id) => Notif.cancel(id)));
         return { dataRestored: true, notificationsRecreated: false };
       }
     })),
@@ -322,13 +332,23 @@ export function AppDataProvider({ children }) {
       resyncReminders({ ...pendingRef.current, habits: habits.items }).then(
         async ({ eventPatches, birthdayPatches, eventAlarmPatches = [], birthdayAlarmPatches = [], noteAlarmPatches = [], habitPatches, activityPatches = [], routinePatches = [] }) => {
           if (!active) return;
-          eventPatches.forEach(({ id, notificationId }) => events.update(id, { notificationId }));
-          birthdayPatches.forEach(({ id, notificationId }) => birthdays.update(id, { notificationId }));
-          habitPatches.forEach(({ id, notificationId }) => habits.update(id, { notificationId }));
-          activityPatches.forEach(({ id, notificationId }) => activities.update(id, { notificationId }));
-          eventAlarmPatches.forEach(({ id, alarmNotificationId }) => events.update(id, { alarmNotificationId }));
-          birthdayAlarmPatches.forEach(({ id, alarmNotificationId }) => birthdays.update(id, { alarmNotificationId }));
-          noteAlarmPatches.forEach(({ id, alarmNotificationId }) => notes.update(id, { alarmNotificationId }));
+          for (const [collection, patches] of [
+            [events, eventPatches], [birthdays, birthdayPatches],
+            [habits, habitPatches], [activities, activityPatches],
+          ]) {
+            for (const { id, notificationId } of patches) {
+              const linked = await collection.update(id, { notificationId });
+              if (!linked && notificationId) await Notif.cancel(notificationId);
+            }
+          }
+          for (const [collection, patches] of [
+            [events, eventAlarmPatches], [birthdays, birthdayAlarmPatches], [notes, noteAlarmPatches],
+          ]) {
+            for (const { id, alarmNotificationId } of patches) {
+              const linked = await collection.update(id, { alarmNotificationId });
+              if (!linked && alarmNotificationId) await Notif.cancelAlarm(alarmNotificationId);
+            }
+          }
           for (const { id, alarmNotificationId } of routinePatches) {
             const linked = await routines.update(id, { alarmNotificationId });
             if (!linked?.ok && alarmNotificationId) await Notif.cancelAlarm(alarmNotificationId);

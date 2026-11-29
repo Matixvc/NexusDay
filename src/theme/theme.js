@@ -1,7 +1,7 @@
 import { Platform } from 'react-native';
 import { DarkTheme } from '@react-navigation/native';
 import { DEFAULT_ACCENT_ID, getAccentTheme, isAccentId, resolveAccent } from './accents';
-import { DEFAULT_SURFACE_ID, findTokenCollisions, getSurfaceMode, isSurfaceId, normalizeSurfaceId } from './surfaces';
+import { DEFAULT_SURFACE_ID, findTokenCollisions, getSurfaceMode, isSurfaceId, normalizeSurfaceId, resolveComponentRoles } from './surfaces';
 
 /**
  * Which theme is painted right now, and how to repaint it.
@@ -313,5 +313,12 @@ export function currentThemeIds() {
 /** The surface the app is painted on: `{ id, label, hint, dark, statusBar, swatch, tokens }`. */
 export function currentSurface() {
   return getSurfaceMode(applied.surfaceId);
+}
+
+/** Runtime component roles; computed per render so theme changes never stale-cache them. */
+export function componentColors() {
+  const surface = getSurfaceMode(applied.surfaceId);
+  const accent = resolveAccent(getAccentTheme(applied.accentId), surface.id);
+  return resolveComponentRoles(surface, accent);
 }
 

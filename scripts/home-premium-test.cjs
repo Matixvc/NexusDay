@@ -22,6 +22,8 @@ const homeSource = fs.readFileSync(path.resolve(__dirname, '../src/screens/HomeS
 const daySectionsSource = fs.readFileSync(path.resolve(__dirname, '../src/screens/home/DaySections.js'), 'utf8');
 const calendarSource = fs.readFileSync(path.resolve(__dirname, '../src/screens/CalendarScreen.js'), 'utf8');
 const navigatorSource = fs.readFileSync(path.resolve(__dirname, '../src/navigation/RootNavigator.js'), 'utf8');
+const scheduleSource = fs.readFileSync(path.resolve(__dirname, '../src/screens/ScheduleScreen.js'), 'utf8');
+const routinesSource = fs.readFileSync(path.resolve(__dirname, '../src/screens/RoutinesScreen.js'), 'utf8');
 
 const now = new Date(2026, 10, 25, 10, 30, 0);
 const activities = [
@@ -152,11 +154,23 @@ async function main() {
   assert.match(navigatorSource, /backBehavior="history"/, 'Atrás desde Agenda conserva Inicio como procedencia.');
   assert.match(homeSource, /navigation\.navigate\('Mi rutina'\)/, 'Inicio conserva acceso para crear y gestionar rutinas.');
   assert.match(homeSource, /todayCommitments=\{data\.todayCommitments\}/, 'Mi día muestra el resumen de compromisos.');
-  assert.match(homeSource, /CurrentActivitySection[\s\S]*TimedAgendaSection[\s\S]*AnytimeSection/, 'Inicio conserva la jerarquía Ahora, Después y En cualquier momento.');
+  assert.match(homeSource, /CurrentActivitySection[\s\S]*TimedAgendaSection[\s\S]*AnytimeSection[\s\S]*Organizar mi día/, 'Inicio ordena Ahora, Después, En cualquier momento y Organizar mi día.');
+  assert.match(homeSource, /<AnytimeSection[\s\S]*?onManageRoutines=\{goToRoutines\}/, 'Gestionar rutinas debe conservar un callback conectado.');
+  assert.match(homeSource, /label="Añadir clase"[\s\S]*?onPress=\{createClass\}[\s\S]*?label="Nueva rutina"[\s\S]*?onPress=\{createRoutine\}/, 'Organizar mi día debe abrir directamente los dos editores existentes.');
+  assert.match(homeSource, /requestId: `\$\{Date\.now\(\)\}-\$\{\+\+createRequestSequence\.current\}`/, 'Cada intención de creación debe ser serializable y distinta incluso en pulsaciones repetidas.');
+  for (const [name, source] of [['Horario', scheduleSource], ['Rutinas', routinesSource]]) {
+    assert.match(source, /handledCreateRequest\.current === intent\.requestId/, `${name} debe ignorar una intención ya consumida.`);
+    assert.match(source, /navigation\.setParams\(\{ editorIntent: undefined \}\)[\s\S]*?openCreate\(\)/, `${name} debe limpiar la intención antes de abrir el editor existente.`);
+  }
   assert.match(homeSource, /eventDestination[\s\S]*navigation\.navigate\(destination\.route, destination\.params\)/, 'Cada evento abre su fecha y registro específicos.');
   assert.match(calendarSource, /useFocusRequest[\s\S]*focusRequest\?\.dateKey[\s\S]*setVisibleMonth/, 'Agenda consume la fecha solicitada además del id.');
   assert.match(daySectionsSource, /accessibilityRole="checkbox"[\s\S]*checked:[\s\S]*busy:[\s\S]*disabled:/, 'TalkBack recibe estado de rutina completo, ocupado y deshabilitado.');
   assert.match(daySectionsSource, /minHeight: 48/, 'La acción de rutina conserva un objetivo táctil Android de 48 dp.');
+  assert.match(daySectionsSource, /label="Ver horario completo"/, 'La acción de horario debe explicar que abre la vista completa.');
+  assert.match(daySectionsSource, /nowHeader: \{[^}]*flexWrap: 'wrap'/, 'Ahora debe adaptarse a 320 dp y texto ampliado sin solapar su acción.');
+  assert.match(routinesSource, /ref=\{nameRef\}[\s\S]*?accessibilityLabel="Nombre obligatorio de la rutina"/, 'El editor directo debe llevar el foco al primer campo con nombre accesible.');
+  assert.match(routinesSource, /announceForAccessibility\('Editor de nueva rutina abierto\.'\)/, 'TalkBack debe anunciar la apertura directa del editor.');
+  assert.doesNotMatch(routinesSource, /Cerrar editor/, 'El formulario no debe duplicar Cancelar con otro cierre equivalente.');
   assert.match(daySectionsSource, /reduceMotion[\s\S]*accentOpacity\.setValue[\s\S]*Animated\.timing/, 'Movimiento reducido evita la transición y el modo normal usa opacidad breve.');
   assert.match(daySectionsSource, /Completada · Deshacer/, 'La fila completada expone visualmente la acción de deshacer.');
   assert.doesNotMatch(daySectionsSource, /numberOfLines=/, 'Nombre, tipo, horario y lugar no se recortan con texto ampliado.');

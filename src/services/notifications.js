@@ -299,13 +299,23 @@ export async function scheduleAlarm({ targetDate, leadMinutes, title, body, data
 }
 
 export async function getScheduledAlarms() {
+  const requests = await getScheduledNotifications();
+  return (requests || []).filter((request) => request.content?.data?.alarm === true);
+}
+
+/**
+ * Reads NexusDay's complete Android/iOS schedule once for startup reconciliation.
+ * `null` means the native inventory could not be read; callers must not treat that as an
+ * empty schedule because doing so could create duplicates.
+ */
+export async function getScheduledNotifications() {
   if (!isSupported()) return [];
   try {
     const requests = await Notifications.getAllScheduledNotificationsAsync();
-    return requests.filter((request) => request.content?.data?.source === 'nexusday' && request.content?.data?.alarm === true);
+    return requests.filter((request) => request.content?.data?.source === 'nexusday');
   } catch (error) {
-    console.warn('[notifications] scheduled alarms unavailable', error);
-    return [];
+    console.warn('[notifications] scheduled notifications unavailable', error);
+    return null;
   }
 }
 
