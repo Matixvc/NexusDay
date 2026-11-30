@@ -1,107 +1,137 @@
+<div align="center">
+
 # NexusDay
 
-**Tu día, organizado en un solo lugar.**
+### Tu día, organizado en un solo lugar.
 
-NexusDay es una aplicación móvil de organización personal, diseñada para funcionar sin cuenta y guardar la información de la aplicación en el dispositivo. Reúne el horario, las rutinas, las notas y el calendario en una experiencia sencilla con tres temas: **Blanco, Oscuro y Nex**.
+**Organización personal para Android · Local-first · Minimalismo expresivo**
 
-> **Estado:** primera pre-release pública para Android. NexusDay 1.2.0 ya está disponible para descargar.
+[![Android](https://img.shields.io/badge/Plataforma-Android-3DDC84?logo=android&logoColor=white)](#instalación-y-actualización)
+[![Expo](https://img.shields.io/badge/Expo-SDK%2058-4630EB?logo=expo)](https://docs.expo.dev/versions/v58.0.0/)
+[![Versión](https://img.shields.io/badge/Desarrollo-1.4.0-8B5CF6)](#estado-del-proyecto)
+[![Licencia](https://img.shields.io/badge/Licencia-MIT-blue.svg)](LICENSE)
 
-[![Expo SDK 58](https://img.shields.io/badge/Expo-SDK%2058-4630EB?logo=expo)](https://docs.expo.dev/versions/v58.0.0/)
-[![Android](https://img.shields.io/badge/plataforma-Android-3DDC84?logo=android&logoColor=white)](#requisitos)
-[![Licencia MIT](https://img.shields.io/badge/licencia-MIT-blue.svg)](LICENSE)
+</div>
+
+---
+
+## ¿Qué es NexusDay?
+
+**NexusDay** es una aplicación Android de organización personal que reúne horario académico, rutinas, notas y calendario en una experiencia diaria sencilla. Las funciones principales funcionan con datos almacenados en el dispositivo, sin necesidad de una cuenta NexusDay.
+
+La dirección de diseño **Nex Premium — Minimalismo expresivo** combina interfaces limpias, tipografía Manrope, identidad violeta y colores semánticos para organizar sin saturar.
+
+> **Estado:** MVP Android en desarrollo y validación. La versión del proyecto es **1.4.0**. Una compilación interna no equivale a una nueva Release pública; hay pruebas físicas todavía pendientes.
 
 ## Descargar
 
-**[Descargar NexusDay 1.2.0 Preview para Android](https://github.com/Matixvc/NexusDay/releases/download/v1.2.0-preview/NexusDay-v1.2.0-preview.apk)**
-[Ver todas las versiones en GitHub Releases](https://github.com/Matixvc/NexusDay/releases)
+- **[NexusDay 1.2.0 Preview — última pre-release pública enlazada](https://github.com/Matixvc/NexusDay/releases/download/v1.2.0-preview/NexusDay-v1.2.0-preview.apk)**.
+- [Todas las GitHub Releases](https://github.com/Matixvc/NexusDay/releases).
+- [EAS Builds Android (compilaciones internas)](https://expo.dev/accounts/matix03/projects/nexusday/builds).
 
+**Importante:** la APK 1.4.0 de pruebas debe verificarse como compilación terminada e instalable antes de anunciar una descarga nueva. EAS Build no crea automáticamente una Release en GitHub.
 
-## Qué incluye
+## Funcionalidades
 
-- **Día a Día:** resumen de la jornada, clases, rutinas y eventos próximos.
-- **Horario:** clases semanales y estados como día libre o clases suspendidas.
-- **Rutinas:** actividades recurrentes por día, con seguimiento de cumplimiento.
-- **Notas:** texto, listas, búsqueda, etiquetas y notas fijadas.
-- **Privacidad ND-01:** las notas y gastos privados requieren autorización al acceder cuando la protección está activa; su contenido se mantiene redactado en las vistas y resúmenes correspondientes.
-- **Calendario:** agenda, eventos y cumpleaños.
-- **Recordatorios:** avisos locales asociados a actividades, cuando están configurados y permitidos por Android.
-- **Ajustes:** personalización, preferencias, ayuda y gestión de datos.
-- **Respaldos ND-02:** exportación e importación con validación y recuperación ante fallos controlados.
-- **Temas:** Blanco, Oscuro y Nex.
+| Área | Funciones |
+| --- | --- |
+| **Día a Día** | Resumen de clases, rutinas y actividades próximas. |
+| **Horario** | Planificación semanal, clases, suspensiones y días libres. |
+| **Rutinas** | Actividades recurrentes y seguimiento de cumplimiento. |
+| **Bloc de Notas** | Notas, listas, etiquetas, búsqueda, filtros, fijadas, audio y adjuntos locales. Lista y cuadrícula virtualizadas. |
+| **Calendario** | Agenda, eventos, cumpleaños y referencia a las clases. |
+| **Recordatorios y alarmas** | Avisos locales sujetos a permisos y limitaciones de Android. |
+| **Ajustes y Perfil** | Búsqueda de ajustes, secciones desplegables, preferencias y perfil local. |
+| **Temas** | Blanco, Oscuro y Nex, con seis acentos históricos. |
+| **Widgets Android** | Mi horario, Mi día y Mi calendario. |
+| **Respaldo y restauración** | JSON validado con mecanismos de recuperación ante ciertos fallos. |
+| **Tutorial** | Introducción interactiva reutilizable. |
 
-### Funciones experimentales o pendientes
+**Nex AI:** pantalla **«Próximamente»**. No se presenta como un asistente funcional ni se afirma que ejecute acciones mediante IA.
 
-- **Widget Android «Mi horario»:** integración experimental; su disponibilidad y actualización deben validarse en una compilación nativa y en un launcher Android. No se garantiza actualización exacta con la aplicación cerrada.
-- **Nex AI:** aparece como próximamente. No ofrece un chat o servicio de IA en esta versión.
-- **Audio y archivos adjuntos:** se guardan como archivos locales. Los respaldos JSON conservan referencias, pero no incluyen esos archivos y no garantizan que puedan recuperarse en otro dispositivo.
+## Evolución reciente
 
-## Requisitos
+| Etapa | Cambio principal |
+| --- | --- |
+| **QA-01** | Correcciones de legibilidad, navegación, FAB, filtros y estados de interfaz. |
+| **QA-02** | Buscador de Ajustes, categorías desplegables y Perfil mejorado. |
+| **QA-03** | Mejor densidad y organización visual en Día a Día, Horario, Rutinas, Notas y Calendario. |
+| **QA-04** | Protección ante notificaciones huérfanas y guardados parciales de eventos, notas y cumpleaños. |
+| **NEX-VISUAL-01** | Roles de color, superficies, tarjetas, botones, chips, inputs, sheets y navegación refinados. |
 
-- Dispositivo Android compatible.
-- Para instalar una APK descargada manualmente, Android puede solicitar permitir instalaciones desde el navegador o administrador de archivos utilizado.
-- NexusDay no requiere Expo Go para ejecutar una APK instalada.
+Las suites automatizadas fueron reportadas como aprobadas en estas etapas, pero **no se ha completado una matriz de pruebas físicas en Android**. No se declara resuelto el sonido de las alarmas hasta comprobarlo en el teléfono.
 
-No se publica aquí una versión mínima de Android hasta verificarla en el artefacto final.
+## Diseño: Nex Premium
 
-## Instalar o actualizar
+- **Minimalista:** jerarquía clara, tarjetas compactas y espaciado consistente.
+- **Expresivo:** violeta como identidad, con menta, ámbar, coral y otros colores para funciones específicas.
+- **Accesible:** contraste, objetivos táctiles, etiquetas y compatibilidad con texto ampliado como prioridades de diseño.
+- **Consistente:** componentes compartidos, Manrope, iconografía Lucide y microinteracciones discretas.
 
-1. Descarga el archivo APK desde la sección **Assets** de una Release oficial de este repositorio.
-2. Comprueba que el nombre del archivo y el SHA-256 coincidan con las notas de esa versión.
-3. Abre la APK y confirma la instalación solicitada por Android.
-4. Para actualizar una instalación existente, instala la APK sobre la aplicación actual; no la desinstales. La actualización solo conservará los datos si usa el mismo identificador Android y certificado de firma, y un `versionCode` superior.
+El coral expresivo no sustituye al color semántico de peligro o error. La validación perceptual de los tres temas y de los tamaños de pantalla sigue pendiente en dispositivo físico.
 
-Si Android rechaza la actualización por conflicto de firma o versión, detente y conserva la instalación y sus datos. No desinstales la app como solución.
+## Privacidad y almacenamiento
 
-## Actualizaciones de la aplicación
+- Los datos de la aplicación se almacenan localmente con **AsyncStorage** y archivos del dispositivo. EAS Update distribuye código y recursos compatibles, **no sincroniza tus registros personales**.
+- La protección **ND-01** controla el acceso dentro de la app a determinados contenidos privados y evita revelar su texto en vistas o avisos que corresponda redactar.
+- **El bloqueo local no equivale a cifrado de datos en reposo.** No se debe afirmar que todo AsyncStorage esté cifrado.
+- Los respaldos **ND-02** incorporan validación y recuperación de algunos fallos controlados, sin garantía absoluta frente a daños del almacenamiento.
+- El JSON de respaldo puede incluir referencias de audio y adjuntos, pero **no contiene necesariamente los bytes** de esos medios; no garantiza su recuperación al migrar de teléfono.
+- **Desinstalar NexusDay o borrar su almacenamiento puede eliminar información local.**
 
-NexusDay prepara dos canales de EAS Update:
+## Alarmas y notificaciones
 
-| Canal | Uso | Distribución |
-| --- | --- | --- |
-| `preview` | Pruebas personales | APK interna de prueba |
-| `stable` | Versiones compartidas | APK publicada en GitHub Releases |
+Los recordatorios se programan localmente, sujetos a permisos de Android, configuración de canales, volúmenes y restricciones del sistema. La aplicación intenta usar programación exacta cuando está autorizada y ofrece alternativas de entrega aproximada cuando corresponda.
 
-El canal se incorpora a una APK al compilarla. Por eso, las instalaciones existentes de `preview` continúan en `preview`; añadir el perfil `stable` no las cambia. Una actualización OTA solo llega a una instalación si coinciden plataforma, canal y `runtimeVersion`, y si la actualización no depende de código nativo ausente en esa APK.
+**Una notificación local no es un despertador insistente.** La versión actual no garantiza sonido continuo, pantalla dedicada, detener ni posponer. El sonido real de alarmas debe probarse en dispositivo con las configuraciones de audio y permisos pertinentes.
 
-Las mejoras de JavaScript y recursos compatibles pueden entregarse por OTA. Cambios en módulos nativos, plugins, permisos o configuración nativa requieren una nueva APK. Las actualizaciones OTA no sustituyen una instalación ni convierten el canal `preview` en `stable`.
+## Instalación y actualización
 
-La configuración actual fija `runtimeVersion` en `1.1.0` para mantener compatibilidad con la APK base de ese runtime. Debe cambiarse al preparar una versión con cambios nativos incompatibles. No publiques una OTA hasta probarla con una APK del mismo canal y runtime.
+- Android compatible con el artefacto generado.
+- Las APK instaladas no requieren Expo Go.
+- Las funciones nativas necesitan permisos pertinentes; los widgets requieren una APK que incluya los módulos nativos necesarios.
+- El paquete Android declarado es **`com.matix03.nexusday`**.
 
-## Privacidad y datos
+Para actualizar una instalación existente **instala la nueva APK encima de la anterior sin desinstalar**. La conservación de datos requiere identidad de paquete y firma compatibles, además de un `versionCode` permitido. Si Android rechaza la actualización por firma o versión, **detente** y no borres los datos como solución.
 
-- No se necesita una cuenta para utilizar las funciones locales.
-- Las colecciones de la app se guardan en el almacenamiento privado de NexusDay mediante AsyncStorage. EAS Update se usa para entregar código y recursos compatibles; no es sincronización de los registros personales.
-- ND-01 protege el acceso a contenido marcado como privado mediante la autenticación disponible en el dispositivo y la preferencia de protección de la aplicación.
-- La protección ND-01 controla el acceso dentro de la app; no equivale a cifrado de los datos de AsyncStorage en reposo.
-- ND-02 valida los respaldos y mantiene compatibilidad con formatos anteriores. AsyncStorage no ofrece transacciones atómicas: el journal permite recuperarse de fallos controlados, pero no garantiza recuperación frente a corrupción física o fallos repetidos del almacenamiento.
-- Los JSON de respaldo no incorporan los bytes de grabaciones ni adjuntos locales.
-- Desinstalar la aplicación puede borrar sus datos locales. Exporta una copia y verifica sus limitaciones antes de cambiar de dispositivo.
+## Compilación Android y OTA
 
-## Capturas
+Configuración del proyecto: **Expo SDK 58**, **runtimeVersion `1.4.0`** y versión de aplicación **`1.4.0`**. La numeración interna de las APK (`versionCode`) es independiente de la versión visible.
 
-Las capturas reales de la aplicación se añadirán cuando estén disponibles. No se incluyen maquetas como si fueran imágenes de la versión instalada.
+| Perfil EAS | Canal | Distribución Android | Objetivo |
+| --- | --- | --- | --- |
+| `development` | `development` | Interna | Desarrollo |
+| `preview` | `preview` | APK interna | Pruebas |
+| `stable` | `stable` | APK interna | Instalación compartida / validada |
+| `production` | `production` | Según perfil de publicación | Tienda |
+
+EAS usa `appVersionSource: "remote"`; `preview` y `stable` tienen incremento automático de versión interna. **Una APK nueva y una actualización OTA no son lo mismo.** Las OTA exigen coincidencia de plataforma, canal y runtime y solo pueden entregar cambios compatibles con el código nativo ya instalado. Una publicación al canal `stable` puede alcanzar otras instalaciones compatibles; no debe realizarse sin verificarla.
+
+```bash
+# Revisar estado de versiones y builds
+npx eas-cli build:list --platform android --limit 5
+
+# Solicitar APK de pruebas después de validar el repositorio
+npx eas-cli build --platform android --profile stable
+```
+
+Antes de distribuir un artefacto, confirmar **estado FINISHED, versionCode, firma, package ID y prueba de actualización**. Las compilaciones internas no se publican automáticamente en GitHub Releases.
 
 ## Desarrollo
 
-### Tecnologías
-
-- Expo SDK 58, React Native 0.88 y React 19.
-- JavaScript y React Navigation 7.
-- AsyncStorage para persistencia local.
-- EAS Build y EAS Update para compilaciones y actualizaciones compatibles.
-
-### Ejecutar localmente
+**Stack:** React Native 0.88, React 19.3, Expo SDK 58, JavaScript, React Navigation 7, AsyncStorage, Expo Notifications, Expo Widgets y EAS Build/Update.
 
 ```bash
 git clone https://github.com/Matixvc/NexusDay.git
 cd NexusDay
+git switch develop/nexusday-2.0
 npm ci
 npx expo start
 ```
 
-Expo Go sirve para desarrollar partes de la interfaz, pero no sustituye una compilación nativa para validar widgets y módulos que requieren código nativo.
+Expo Go puede servir para ciertos recorridos de interfaz, pero **no sustituye una build nativa** para validar widgets, alarmas y permisos.
 
-### Comprobaciones del proyecto
+### Validación
 
 ```bash
 npm test
@@ -112,8 +142,17 @@ npx expo export --platform android
 git diff --check
 ```
 
-## Desarrollo y autoría
+La suite incluye integridad de datos, privacidad, formularios, calendario, alarmas, recordatorios, widgets, navegación, tutorial, fundamentos de diseño y escenarios sintéticos de rendimiento. **Las pruebas en Node no reemplazan QA Android real.**
 
-Desarrollado por **Matixvc**. El repositorio es público y el proyecto continúa en evolución; revisa las notas de cada Release para conocer su alcance y limitaciones.
+## Próximos pasos
 
-El repositorio incluye una licencia MIT. Consulta [`LICENSE`](LICENSE) para sus términos.
+1. Probar la APK actualizada en dispositivo Android, en especial sonido/canales, widgets, persistencia y navegación.
+2. Completar QA de accesibilidad: TalkBack, fuente Android al 200%, teclado, gestos y tamaños de pantalla.
+3. Ejecutar **NEX-VISUAL-02** para pulido integral por pantalla usando capturas reales.
+4. Publicar una Release con APK y notas correctas solo después de validar el artefacto correspondiente.
+
+Las capturas reales de la app se añadirán después de realizar la verificación visual. No se presentan maquetas como evidencia de una versión instalada.
+
+## Autoría y licencia
+
+Desarrollado por **[Matixvc](https://github.com/Matixvc)**. Código y recursos sujetos a los términos indicados en [LICENSE](LICENSE).
