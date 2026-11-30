@@ -89,7 +89,7 @@ const styles = themedStyles({
     alignItems: 'stretch',
     backgroundColor: colors.elevated,
     borderTopWidth: 1,
-    borderTopColor: colors.border,
+    borderTopColor: colors.surfacePlus,
     paddingTop: spacing.xs,
     paddingHorizontal: spacing.sm,
     gap: spacing.xs,
@@ -106,7 +106,7 @@ const styles = themedStyles({
   },
   pressed: { opacity: 0.72, transform: [{ scale: 0.98 }] },
   iconWrap: { width: 48, height: 30, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
-  iconWrapActive: { backgroundColor: colors.accentSoft },
+  iconWrapActive: { backgroundColor: colors.selectedSurface },
   label: {
     ...typography.tab,
     color: colors.textSecondary,

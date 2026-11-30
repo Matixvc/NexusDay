@@ -1,6 +1,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const vm = require('node:vm');
 
 const root = path.resolve(__dirname, '..');
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
@@ -16,6 +17,37 @@ const sheets = read('src/components/ui/Sheet.js');
 assert.match(theme, /export const interaction = \{[\s\S]*minimumTouchTarget: 48[\s\S]*comfortableControlHeight: 52/, 'Los fundamentos deben declarar objetivos Android de 48 dp y controles cómodos de 52 dp.');
 assert.match(surfaces, /id: 'nex'[\s\S]*background: '#[0-9A-F]{6}'[\s\S]*violet: '#[0-9A-F]{6}'/, 'Nex debe conservar una superficie grafito-violeta explícita.');
 assert.match(surfaces, /isNex \? surface\.tokens\.violet : accent\.accent/, 'Nex debe conservar violeta estructural sin borrar los acentos históricos.');
+for (const role of ['canvasSurface', 'raisedSurface', 'interactiveSurface', 'selectedSurface', 'warningSurface', 'destructiveSurface']) {
+  assert.match(surfaces, new RegExp(`${role}:`), `La jerarquía semántica debe declarar ${role}.`);
+}
+
+// Contrast is computed from production tokens, never from copied palette fixtures.
+const surfaceSandbox = {};
+vm.runInNewContext(`${surfaces.replace(/export /g, '')}\n;globalThis.__surfaceModes = SURFACE_MODES;`, surfaceSandbox);
+const luminance = (hex) => {
+  const linear = [1, 3, 5].map((offset) => {
+    const value = parseInt(hex.slice(offset, offset + 2), 16) / 255;
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  });
+  return (0.2126 * linear[0]) + (0.7152 * linear[1]) + (0.0722 * linear[2]);
+};
+const contrast = (foreground, background) => {
+  const [light, dark] = [luminance(foreground), luminance(background)].sort((a, b) => b - a);
+  return (light + 0.05) / (dark + 0.05);
+};
+for (const mode of surfaceSandbox.__surfaceModes) {
+  const pairs = [
+    ['text/background', mode.tokens.text, mode.tokens.background],
+    ['textSecondary/elevated', mode.tokens.textSecondary, mode.tokens.elevated],
+    ['onVioletContainer/violetContainer', mode.tokens.onVioletContainer, mode.tokens.violetContainer],
+    ['onMintContainer/mintContainer', mode.tokens.onMintContainer, mode.tokens.mintContainer],
+    ['onCoralContainer/coralContainer', mode.tokens.onCoralContainer, mode.tokens.coralContainer],
+    ['onAmberContainer/amberContainer', mode.tokens.onAmberContainer, mode.tokens.amberContainer],
+  ];
+  for (const [name, foreground, background] of pairs) {
+    assert.ok(contrast(foreground, background) >= 4.5, `${mode.id}: ${name} debe alcanzar contraste 4.5:1.`);
+  }
+}
 
 // NVP-02: shared visual and accessibility behavior.
 assert.match(primitives, /function LoadingState\(/, 'Debe existir un estado de carga compartido.');
@@ -39,5 +71,7 @@ assert.match(sheets, /accessibilityRole="radio"[\s\S]*accessibilityState=\{\{ se
 assert.match(sheets, /accessibilityLabel=\{confirmLabel\}[\s\S]*accessibilityRole="button"/, 'La confirmación destructiva debe tener nombre y rol explícitos.');
 assert.match(primitives, /bottom:\s*layout\.fabInset \+ insets\.bottom/, 'El FAB debe respetar el inset inferior real del sistema.');
 assert.doesNotMatch(primitives, /styles\.statLabel[^>]*numberOfLines=\{1\}/, 'Las estadísticas deben crecer con texto ampliado.');
+assert.match(primitives, /card:[\s\S]*?borderWidth: 0/, 'Las tarjetas ordinarias deben evitar borde, sombra y relleno simultáneos.');
+assert.match(primitives, /minHeight: interaction\.comfortableControlHeight/, 'Los botones principales deben usar la altura cómoda compartida.');
 
 console.log('visual-foundations-smoke-test: fundamentos Nex y componentes accesibles verificados');
