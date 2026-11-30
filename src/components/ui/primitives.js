@@ -18,7 +18,7 @@ import { HeaderIconButton } from './HeaderIconButton';
  * inherits the right padding: the title never collides with the notch and the last
  * card is never hidden behind the Android nav bar / iOS home indicator.
  */
-export function Screen({ title, subtitle, headerLeft, headerRight, children, contentStyle, backButton = true, scrollEnabled = true }) {
+export function Screen({ title, subtitle, headerLeft, headerRight, children, contentStyle, backButton = true, scrollEnabled = true, scrollRef }) {
   const insets = useSafeAreaInsets();
   const responsive = useResponsiveLayout();
   const navigation = useNavigation();
@@ -44,6 +44,7 @@ export function Screen({ title, subtitle, headerLeft, headerRight, children, con
       </View>
       {scrollEnabled ? (
         <ScrollView
+          ref={scrollRef}
           style={styles.scroll}
           contentContainerStyle={bodyStyle}
           showsVerticalScrollIndicator={false}
@@ -241,13 +242,13 @@ function Fab({ onPress, label = 'Agregar' }) {
   );
 }
 
-function Stat({ value, label, accent }) {
+function Stat({ value, label, accent, style }) {
   return (
-    <View style={styles.stat}>
-      <Text style={[styles.statValue, typography.tabular, accent ? { color: accent } : null]} numberOfLines={1}>
+    <View style={[styles.stat, style]}>
+      <Text style={[styles.statValue, typography.tabular, accent ? { color: accent } : null]}>
         {value}
       </Text>
-      <Text style={styles.statLabel} numberOfLines={1}>
+      <Text style={styles.statLabel}>
         {label}
       </Text>
     </View>
@@ -497,7 +498,7 @@ const styles = themedStyles({
     gap: 2,
   },
   statValue: { fontSize: 20, fontWeight: '700', color: colors.text },
-  statLabel: { ...typography.overline, fontWeight: '600', color: colors.textMuted, letterSpacing: 0.3 },
+  statLabel: { ...typography.overline, fontWeight: '600', color: colors.textMuted, letterSpacing: 0.3, textAlign: 'center', flexShrink: 1 },
 
   notice: { borderRadius: radius.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.sm + 1 },
   noticeText: { ...typography.caption, fontSize: 12.5 },

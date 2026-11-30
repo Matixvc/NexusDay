@@ -13,27 +13,33 @@ import { Icon } from '../Icon';
  * una vez (UIManager) para que la transición sea suave. `defaultOpen` empieza abierto para que
  * los permisos se lean de un vistazo, y el háptico de selección acompaña cada apertura/cierre.
  */
-function Accordion({ title, subtitle, icon, children, defaultOpen = false }) {
-  const [open, setOpen] = useState(defaultOpen);
+function Accordion({ title, subtitle, icon, children, defaultOpen = false, open: controlledOpen, onToggle, reduceMotion = false }) {
+  const [internalOpen, setInternalOpen] = useState(defaultOpen);
+  const controlled = typeof controlledOpen === 'boolean';
+  const open = controlled ? controlledOpen : internalOpen;
   // An Animated.Value that survives re-renders without ever being read during render.
   const [rotate] = useState(() => new Animated.Value(defaultOpen ? 1 : 0));
 
   useEffect(() => {
     Animated.timing(rotate, {
       toValue: open ? 1 : 0,
-      duration: 180,
+      duration: reduceMotion ? 0 : 180,
       useNativeDriver: true,
     }).start();
-  }, [open, rotate]);
+  }, [open, reduceMotion, rotate]);
 
   const toggle = () => {
     selectHaptic();
     // LayoutAnimation gives the list a native, smooth reflow on both platforms.
-    if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
-      UIManager.setLayoutAnimationEnabledExperimental(true);
+    if (!reduceMotion) {
+      if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
+        UIManager.setLayoutAnimationEnabledExperimental(true);
+      }
+      LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
     }
-    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-    setOpen((prev) => !prev);
+    const next = !open;
+    if (!controlled) setInternalOpen(next);
+    onToggle?.(next);
   };
 
   const chevron = rotate.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '180deg'] });

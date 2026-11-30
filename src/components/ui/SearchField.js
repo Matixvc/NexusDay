@@ -13,7 +13,7 @@ import { EmptyState, Pill } from './primitives';
  * is set it takes precedence over `helper`. Both are retrocompatible: omitting them keeps
  * the previous layout unchanged.
  */
-export function SearchField({ value, onChangeText, placeholder = 'Buscar…', error, helper }) {
+export function SearchField({ value, onChangeText, placeholder = 'Buscar…', error, helper, inputRef, onSubmitEditing }) {
   return (
     <View style={styles.wrapper}>
       <View style={styles.field}>
@@ -21,6 +21,7 @@ export function SearchField({ value, onChangeText, placeholder = 'Buscar…', er
           <Glyph name="search" color={colors.textMuted} />
         </View>
         <TextInput
+          ref={inputRef}
           value={value}
           onChangeText={onChangeText}
           placeholder={placeholder}
@@ -31,6 +32,7 @@ export function SearchField({ value, onChangeText, placeholder = 'Buscar…', er
           autoCorrect={false}
           autoCapitalize="none"
           returnKeyType="search"
+          onSubmitEditing={onSubmitEditing}
           accessibilityLabel={placeholder}
           accessibilityHint={error || helper}
         />

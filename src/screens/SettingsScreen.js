@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Alert, AppState, Image, Linking, Modal, Pressable, Text, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AccessibilityInfo, Alert, AppState, Image, Keyboard, Linking, Modal, Pressable, Text, View } from 'react-native';
 import Constants from 'expo-constants';
 import { themedStyles, colors, radius, spacing, typography } from '../theme/theme';
 import { ACCENT_THEMES, getAccentTheme, resolveAccent, resolvePreviewAccent } from '../theme/accents';
@@ -23,6 +23,7 @@ import { TextField } from '../components/ui/inputs';
 import { ConfirmSheet } from '../components/ui/Sheet';
 import { Switch, SwitchRow } from '../components/ui/Switch';
 import { Accordion } from '../components/ui/Accordion';
+import { SearchField } from '../components/ui/SearchField';
 import { HeaderIconButton } from '../components/ui/HeaderIconButton';
 import { Icon } from '../components/Icon';
 import { initials } from '../utils/initials';
@@ -47,6 +48,8 @@ import {
 } from '../services/audio';
 import { BACKUP_COLLECTIONS, backupRequiresPrivateAuthorization, isPartialHistoricalBackup, prepareBackupImport, runBackupExport } from '../services/backupRestore';
 import { ALARM_CHANNEL_ID, getExactAlarmPermission } from '../services/notifications';
+import { SETTINGS_SECTIONS, searchSettings } from '../services/settingsSearch';
+import { todayKey } from '../utils/dates';
 
 const PERMISSION_TONE = { granted: 'accent', unknown: 'neutral', denied: 'warning' };
 
@@ -128,6 +131,69 @@ function SettingsSection({ title, icon, count, right }) {
   );
 }
 
+function SettingsCategory({ section, open, onToggle, onLayout, reduceMotion, children }) {
+  return (
+    <View onLayout={onLayout}>
+      <Accordion
+        title={section.title}
+        subtitle={section.subtitle}
+        icon={section.icon}
+        open={open}
+        onToggle={onToggle}
+        reduceMotion={reduceMotion}
+      >
+        {children}
+      </Accordion>
+    </View>
+  );
+}
+
+function SettingsSearchResults({ query, results, onSelect }) {
+  if (!query.trim()) return null;
+  if (results.length === 0) {
+    return (
+      <View style={styles.searchEmpty} accessibilityRole="status" accessibilityLiveRegion="polite">
+        <Icon name="search" size={20} color={colors.textMuted} />
+        <View style={styles.searchResultCopy}>
+          <Text style={typography.bodyStrong}>Sin coincidencias</Text>
+          <Text style={typography.caption}>Prueba con tema, alarma, privacidad, copia o tutorial.</Text>
+        </View>
+      </View>
+    );
+  }
+  return (
+    <View style={styles.searchResults} accessibilityRole="list">
+      <Text style={typography.caption}>{results.length} resultado{results.length === 1 ? '' : 's'}</Text>
+      {results.map((item) => (
+        <Pressable
+          key={item.id}
+          onPress={() => onSelect(item)}
+          accessibilityRole="button"
+          accessibilityLabel={`${item.label}. ${item.detail}`}
+          accessibilityHint="Abre la categoría que contiene este ajuste."
+          style={({ pressed }) => [styles.searchResult, pressed ? styles.pressed : null]}
+        >
+          <View style={styles.searchResultCopy}>
+            <Text style={typography.bodyStrong}>{item.label}</Text>
+            <Text style={typography.caption}>{item.detail}</Text>
+          </View>
+          <Icon name="chevronRight" size={18} color={colors.textMuted} />
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+function SettingFocusNotice({ setting, sectionId }) {
+  if (!setting || setting.sectionId !== sectionId) return null;
+  return (
+    <View style={styles.focusNotice} accessibilityRole="status" accessibilityLiveRegion="polite">
+      <Icon name="check" size={17} color={colors.accent} />
+      <Text style={styles.focusNoticeText}>Resultado: {setting.label}</Text>
+    </View>
+  );
+}
+
 export default function SettingsScreen({ navigation }) {
   const { accentId, setAccentId, surfaceId, setSurfaceId } = useAccentTheme();
   const {
@@ -184,6 +250,11 @@ export default function SettingsScreen({ navigation }) {
   const [notice, setNotice] = useState(null);
   const [info, setInfo] = useState(null);
   const [showDevLab, setShowDevLab] = useState(false);
+  const [settingsQuery, setSettingsQuery] = useState('');
+  const [openSection, setOpenSection] = useState('profile');
+  const [focusedSetting, setFocusedSetting] = useState(null);
+  const scrollRef = useRef(null);
+  const sectionOffsets = useRef({});
 
   const name = nameDraft ?? userName ?? '';
   const setName = setNameDraft;
@@ -193,6 +264,33 @@ export default function SettingsScreen({ navigation }) {
   const publicNotes = filterDiscoverableRecords(notes);
   const publicExpenses = filterDiscoverableRecords(expenses);
   const hasPrivateRecords = publicNotes.length !== notes.length || publicExpenses.length !== expenses.length;
+  const settingsResults = useMemo(() => searchSettings(settingsQuery), [settingsQuery]);
+  const today = todayKey();
+  const profileSummary = useMemo(() => ({
+    publicNotes: publicNotes.length,
+    routines: routines.length,
+    activities: activities.length,
+    upcomingEvents: events.filter((event) => String(event.dateKey || '') >= today).length,
+    completedToday: routines.filter((routine) => Array.isArray(routine.completedDates) && routine.completedDates.includes(today)).length,
+  }), [activities.length, events, publicNotes.length, routines, today]);
+
+  const openSettingsSection = useCallback((sectionId, setting = null) => {
+    setOpenSection(sectionId);
+    setFocusedSetting(setting);
+    Keyboard.dismiss();
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        const y = sectionOffsets.current[sectionId];
+        if (Number.isFinite(y)) scrollRef.current?.scrollTo?.({ y: Math.max(0, y - 12), animated: settings?.reduceMotion !== true });
+        if (setting) AccessibilityInfo.announceForAccessibility?.(`${setting.label}. Categoría abierta.`);
+      });
+    });
+  }, [settings?.reduceMotion]);
+
+  const selectSearchResult = useCallback((item) => {
+    setSettingsQuery('');
+    openSettingsSection(item.sectionId, item);
+  }, [openSettingsSection]);
 
   // expo-file-system's folder helpers are synchronous, so they are read once and refreshed
   // explicitly (cleanup button) instead of on every render.
@@ -490,14 +588,13 @@ export default function SettingsScreen({ navigation }) {
   const appVersion = Constants.expoConfig?.version || '1.0.0';
   const storageTotal = storage ? storage.attachments + storage.recordings + storage.exports : 0;
   const showNavigationCustomization = false;
-  const totalItems =
-    activities.length + events.length + birthdays.length + publicNotes.length + habits.length + publicExpenses.length + routines.length;
   const selectedSurfaceLabel = SELECTABLE_SURFACE_MODES.find((mode) => mode.id === surfaceId)?.label || 'Blanco y negro';
   const selectedAccentLabel = getAccentTheme(accentId).label;
 
   return (
     <>
       <Screen
+        scrollRef={scrollRef}
         title="Ajustes"
         subtitle="Tu espacio, a tu manera."
         headerLeft={
@@ -522,7 +619,24 @@ export default function SettingsScreen({ navigation }) {
           </View>
         ) : null}
 
-        <View style={styles.identityHero}>
+        <View style={styles.searchBlock}>
+          <SearchField
+            value={settingsQuery}
+            onChangeText={(value) => {
+              setSettingsQuery(value);
+              setFocusedSetting(null);
+            }}
+            placeholder="Buscar en Ajustes"
+            helper="Busca opciones reales por nombre o función."
+            onSubmitEditing={() => {
+              if (settingsResults.length === 1) selectSearchResult(settingsResults[0]);
+              else Keyboard.dismiss();
+            }}
+          />
+          <SettingsSearchResults query={settingsQuery} results={settingsResults} onSelect={selectSearchResult} />
+        </View>
+
+        {!settingsQuery ? <View style={styles.identityHero}>
           {surfaceId === 'nex' ? (
             <Image
               source={require('../../assets/nex/decor/nex-decor-halo.png')}
@@ -547,10 +661,17 @@ export default function SettingsScreen({ navigation }) {
               {selectedSurfaceLabel} · {selectedAccentLabel}
             </Text>
           </View>
-        </View>
+        </View> : null}
 
-        <SettingsSection title="Perfil" icon="user" />
-        <Card style={styles.card}>
+        <SettingsCategory
+          section={SETTINGS_SECTIONS[0]}
+          open={openSection === 'profile'}
+          onToggle={(open) => setOpenSection(open ? 'profile' : null)}
+          reduceMotion={settings?.reduceMotion === true}
+          onLayout={({ nativeEvent }) => { sectionOffsets.current.profile = nativeEvent.layout.y; }}
+        >
+          <SettingFocusNotice setting={focusedSetting} sectionId="profile" />
+          <View style={styles.profileHero}>
           <View style={styles.profileRow}>
             <View style={[styles.avatar, { backgroundColor: colors.accent }]}>
               <Text style={[styles.avatarText, { color: colors.accentInk }]}>{initials(name, 'N')}</Text>
@@ -562,19 +683,48 @@ export default function SettingsScreen({ navigation }) {
               <Text style={typography.caption}>
                 {career.trim() || 'Agrega tu carrera u ocupación'}
               </Text>
-              <Text style={styles.profileSummary}>{publicNotes.length} notas · {events.length} eventos · {habits.length} hábitos</Text>
+              <Text style={styles.profileSummary}>Perfil local · sin cuenta ni sincronización externa</Text>
             </View>
           </View>
+          </View>
 
-          <Text style={typography.caption}>
-            Tu nombre personaliza el saludo; nombre y ocupación se guardan solo en este dispositivo.
-          </Text>
-          <TextField label="¿Cómo te llamo?" value={name} onChangeText={setName} placeholder="Tu nombre" maxLength={20} onSubmitEditing={saveName} />
-          <TextField label="Carrera u ocupación" value={career} onChangeText={setCareer} placeholder="Ej. Ingeniería en Sistemas" maxLength={40} onSubmitEditing={saveCareer} />
-          <TextButton label="Guardar perfil" onPress={saveName} />
-        </Card>
+          <Card style={styles.card}>
+            <Text style={styles.fieldLabel}>Identidad</Text>
+            <TextField label="¿Cómo te llamo?" value={name} onChangeText={setName} placeholder="Tu nombre" maxLength={20} onSubmitEditing={saveName} />
+            <TextField label="Carrera u ocupación" value={career} onChangeText={setCareer} placeholder="Ej. Ingeniería en Sistemas" maxLength={40} onSubmitEditing={saveCareer} />
+            <TextButton label="Guardar perfil" onPress={saveName} />
+          </Card>
 
-        <SettingsSection title="Apariencia y personalización" icon="palette" />
+          <Card style={styles.card}>
+            <Text style={styles.fieldLabel}>Tu actividad</Text>
+            <View style={styles.profileStats}>
+              <Stat value={profileSummary.publicNotes} label="Notas públicas" style={styles.profileStat} />
+              <Stat value={profileSummary.routines} label="Rutinas" style={styles.profileStat} />
+              <Stat value={profileSummary.activities} label="Actividades" style={styles.profileStat} />
+              <Stat value={profileSummary.upcomingEvents} label="Próximos eventos" style={styles.profileStat} />
+            </View>
+            <Text style={typography.caption}>{profileSummary.completedToday} rutina{profileSummary.completedToday === 1 ? '' : 's'} completada{profileSummary.completedToday === 1 ? '' : 's'} hoy.</Text>
+          </Card>
+
+          <Card style={styles.card}>
+            <Text style={styles.fieldLabel}>Accesos rápidos</Text>
+            <View style={styles.quickActions}>
+              <TextButton label="Personalizar apariencia" onPress={() => openSettingsSection('appearance')} />
+              <TextButton label="Privacidad" onPress={() => openSettingsSection('privacy')} />
+              <TextButton label="Notificaciones" onPress={() => openSettingsSection('notifications')} />
+              <TextButton label="Respaldos" onPress={() => openSettingsSection('data')} />
+            </View>
+          </Card>
+        </SettingsCategory>
+
+        <SettingsCategory
+          section={SETTINGS_SECTIONS[1]}
+          open={openSection === 'appearance'}
+          onToggle={(open) => setOpenSection(open ? 'appearance' : null)}
+          reduceMotion={settings?.reduceMotion === true}
+          onLayout={({ nativeEvent }) => { sectionOffsets.current.appearance = nativeEvent.layout.y; }}
+        >
+        <SettingFocusNotice setting={focusedSetting} sectionId="appearance" />
         <Card style={styles.appearanceCard}>
           <View style={styles.appearanceIntro}>
             <View style={styles.appearanceIntroCopy}>
@@ -739,9 +889,17 @@ export default function SettingsScreen({ navigation }) {
         </Accordion>
           </>
         ) : null}
+        </SettingsCategory>
 
 
-        <SettingsSection title="Alarmas y notificaciones" icon="bell" />
+        <SettingsCategory
+          section={SETTINGS_SECTIONS[2]}
+          open={openSection === 'notifications'}
+          onToggle={(open) => setOpenSection(open ? 'notifications' : null)}
+          reduceMotion={settings?.reduceMotion === true}
+          onLayout={({ nativeEvent }) => { sectionOffsets.current.notifications = nativeEvent.layout.y; }}
+        >
+        <SettingFocusNotice setting={focusedSetting} sectionId="notifications" />
         <Card style={styles.card}>
           <View style={styles.rowBetween}>
             <View style={styles.rowBody}>
@@ -784,14 +942,27 @@ export default function SettingsScreen({ navigation }) {
               {exactAlarm && !exactAlarm.granted ? <TextButton label="Configurar" tone="ghost" onPress={askExactAlarm} /> : null}
             </View>
           </View>
-          <Text style={typography.caption}>Canal: {ALARM_CHANNEL_ID} · Sonido predeterminado y vibración configurados por Android.</Text>
+          <Text style={typography.caption}>Sonido y vibración dependen del canal {ALARM_CHANNEL_ID} y de tus preferencias de Android.</Text>
           <TextButton label="Abrir ajustes de notificaciones" tone="ghost" onPress={() => Linking.openSettings()} />
         </Card>
+        </SettingsCategory>
 
-        <SettingsSection title="Privacidad y seguridad" icon="shieldCheck" />
-
-
-        <Accordion title="Desbloqueo biométrico" subtitle={privacyLabel} icon="shieldCheck">
+        <SettingsCategory
+          section={SETTINGS_SECTIONS[3]}
+          open={openSection === 'privacy'}
+          onToggle={(open) => setOpenSection(open ? 'privacy' : null)}
+          reduceMotion={settings?.reduceMotion === true}
+          onLayout={({ nativeEvent }) => { sectionOffsets.current.privacy = nativeEvent.layout.y; }}
+        >
+          <SettingFocusNotice setting={focusedSetting} sectionId="privacy" />
+          <Card style={styles.card}>
+          <View style={styles.rowBetween}>
+            <View style={styles.rowBody}>
+              <Text style={typography.bodyStrong}>Desbloqueo biométrico</Text>
+              <Text style={typography.caption}>{privacyLabel}</Text>
+            </View>
+            <Pill label={settings?.privacyEnabled !== false ? 'Protegido' : 'Desactivado'} tone={settings?.privacyEnabled !== false ? 'success' : 'warning'} />
+          </View>
           {privacyNotice ? <Notice text={privacyNotice} /> : null}
           {surfaceId === 'nex' ? (
             <Image source={NEX_LOCAL_PRIVACY} style={styles.privacyArtwork} resizeMode="cover" accessible={false} importantForAccessibility="no" />
@@ -811,10 +982,18 @@ export default function SettingsScreen({ navigation }) {
           <View style={styles.actions}>
             <PrimaryButton label="Probar autenticación" onPress={testPrivacy} style={styles.actionButton} />
           </View>
-        </Accordion>
+          </Card>
+        </SettingsCategory>
 
 
-        <SettingsSection title="Widgets Android" icon="schedule" />
+        <SettingsCategory
+          section={SETTINGS_SECTIONS[4]}
+          open={openSection === 'widgets'}
+          onToggle={(open) => setOpenSection(open ? 'widgets' : null)}
+          reduceMotion={settings?.reduceMotion === true}
+          onLayout={({ nativeEvent }) => { sectionOffsets.current.widgets = nativeEvent.layout.y; }}
+        >
+        <SettingFocusNotice setting={focusedSetting} sectionId="widgets" />
         <Card style={styles.card}>
           <SwitchRow
             title="Mostrar nombres de clases"
@@ -826,17 +1005,25 @@ export default function SettingsScreen({ navigation }) {
             Añádelo manteniendo pulsada la pantalla de inicio de Android y eligiendo Widgets › NexusDay › Mi horario. Se actualiza al abrir la app y al editar el horario; Android puede retrasar las actualizaciones si NexusDay está cerrado.
           </Text>
         </Card>
+        </SettingsCategory>
 
-        <SettingsSection title="Datos, respaldos y restauración" icon="folder" count={totalItems} />
+        <SettingsCategory
+          section={SETTINGS_SECTIONS[5]}
+          open={openSection === 'data'}
+          onToggle={(open) => setOpenSection(open ? 'data' : null)}
+          reduceMotion={settings?.reduceMotion === true}
+          onLayout={({ nativeEvent }) => { sectionOffsets.current.data = nativeEvent.layout.y; }}
+        >
+        <SettingFocusNotice setting={focusedSetting} sectionId="data" />
         <Card style={styles.card}>
           <View style={styles.rowBetween}>
             <Text style={typography.small}>Última copia exportada</Text>
             <Text style={[typography.small, styles.strong]}>{formatBackupDate(settings?.lastBackupAt)}</Text>
           </View>
           <View style={styles.statsRow}>
-            <Stat value={formatBytes(storage?.attachments || 0)} label="Adjuntos" />
-            <Stat value={formatBytes(storage?.recordings || 0)} label="Notas de voz" />
-            <Stat value={formatBytes(storageTotal)} label="Peso total" />
+            <Stat value={formatBytes(storage?.attachments || 0)} label="Adjuntos" style={styles.storageStat} />
+            <Stat value={formatBytes(storage?.recordings || 0)} label="Notas de voz" style={styles.storageStat} />
+            <Stat value={formatBytes(storageTotal)} label="Peso total" style={styles.storageStat} />
           </View>
           <View style={styles.pillWrap}>
             <Pill label={`${activities.length} actividades`} />
@@ -847,31 +1034,28 @@ export default function SettingsScreen({ navigation }) {
             <Pill label={`${publicExpenses.length} gastos`} />
             <Pill label={`${routines.length} rutinas`} />
           </View>
-          <Text style={typography.caption}>
-            Todo se guarda en el teléfono con AsyncStorage: no hay cuentas ni servidores. Los adjuntos
-            y las notas de voz viven en el almacenamiento interno de la app.
-          </Text>
+          <Text style={typography.caption}>Todo se guarda localmente. No hay cuentas ni servidores.</Text>
           <View style={styles.actions}>
             <PrimaryButton label="Exportar copia (.json)" onPress={exportBackup} style={styles.actionButton} />
             <PrimaryButton label="Importar copia" onPress={startImport} style={styles.actionButton} />
             <TextButton label="Limpiar exportados" tone="ghost" onPress={clearExports} />
             <TextButton label="Recalcular" tone="ghost" onPress={refreshStorage} />
           </View>
-          <Text style={typography.caption}>
-            La copia .json junta las siete colecciones, tu perfil y la barra de solapas: guárdala en Drive,
-            en tu computadora o donde quieras. Es un archivo legible y puede contener información sensible.
-            Importarla reemplaza los datos actuales y pide confirmación.
-          </Text>
-          <Text style={typography.caption}>
-            Borrar colecciones vacía actividades, eventos, cumpleaños, notas, hábitos, gastos y rutinas persistidas.
-            Conserva perfil y ajustes, adjuntos, notas de voz y respaldos .json exportados.
-          </Text>
+          <Notice text="Las copias JSON pueden contener información sensible. Restaurar reemplaza los datos actuales y siempre pide confirmación." />
           <TextButton label="Borrar colecciones y rutinas" tone="danger" onPress={() => setConfirmWipe(true)} />
         </Card>
+        </SettingsCategory>
 
 
 
-        <SettingsSection title="Ayuda y acerca de NexusDay" icon="info" />
+        <SettingsCategory
+          section={SETTINGS_SECTIONS[6]}
+          open={openSection === 'help'}
+          onToggle={(open) => setOpenSection(open ? 'help' : null)}
+          reduceMotion={settings?.reduceMotion === true}
+          onLayout={({ nativeEvent }) => { sectionOffsets.current.help = nativeEvent.layout.y; }}
+        >
+        <SettingFocusNotice setting={focusedSetting} sectionId="help" />
         <Card style={styles.card}>
           <View style={styles.rowBetween}>
             <View style={styles.rowBody}>
@@ -895,6 +1079,7 @@ export default function SettingsScreen({ navigation }) {
             sus permisos, el sonido y la precisión de las alarmas desde los ajustes del sistema.
           </Text>
         </Card>
+        </SettingsCategory>
 
         {__DEV__ && isDevModeEnabled() ? (
           <>
@@ -958,6 +1143,22 @@ export default function SettingsScreen({ navigation }) {
 
 const styles = themedStyles({
   noticeRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  searchBlock: { gap: spacing.sm },
+  searchResults: { gap: spacing.sm },
+  searchResult: {
+    minHeight: 56,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+  },
+  searchResultCopy: { flex: 1, minWidth: 0, gap: 2 },
+  searchEmpty: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.surface },
+  focusNotice: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, borderRadius: radius.md, backgroundColor: colors.accentSoft },
+  focusNoticeText: { ...typography.label, color: colors.accent, flex: 1 },
   card: { gap: spacing.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.elevated },
   sectionHeading: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.xs },
   sectionIcon: {
@@ -1031,16 +1232,17 @@ const styles = themedStyles({
   accentSwatch: { width: 28, height: 28, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   accentLabel: { ...typography.caption, color: colors.text, textAlign: 'center' },
   appearanceDivider: { height: 1, backgroundColor: colors.border, marginVertical: spacing.xs },
-  rowBetween: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  rowBetween: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: spacing.md },
   rowBody: { flex: 1, gap: 2 },
   actions: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: spacing.sm },
   actionButton: { flex: 0, alignSelf: 'flex-start', paddingHorizontal: spacing.xl },
-  statsRow: { flexDirection: 'row', gap: spacing.sm },
+  statsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   pillWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   strong: { fontWeight: '700', color: colors.text },
   settingsDivider: { height: 1, backgroundColor: colors.border, marginVertical: spacing.xs },
 
   // Perfil enriquecido.
+  profileHero: { padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.accentSoft },
   profileRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
   avatar: {
     width: 64,
@@ -1052,6 +1254,10 @@ const styles = themedStyles({
   avatarText: { fontSize: 24, fontWeight: '800', letterSpacing: 0.5 },
   profileBody: { flex: 1, gap: 3 },
   profileSummary: { ...typography.caption, color: colors.textSecondary, marginTop: spacing.xs },
+  profileStats: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  profileStat: { flexBasis: '45%', minWidth: 120 },
+  storageStat: { minWidth: 112 },
+  quickActions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
 
   // Permisos (dentro del acordeón).
   permissionRight: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexShrink: 1 },

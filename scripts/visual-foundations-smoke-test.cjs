@@ -38,5 +38,6 @@ assert.match(sheets, /accessibilityRole="header"/, 'Los títulos de sheets deben
 assert.match(sheets, /accessibilityRole="radio"[\s\S]*accessibilityState=\{\{ selected \}\}/, 'Las opciones de selección única deben anunciar su estado.');
 assert.match(sheets, /accessibilityLabel=\{confirmLabel\}[\s\S]*accessibilityRole="button"/, 'La confirmación destructiva debe tener nombre y rol explícitos.');
 assert.match(primitives, /bottom:\s*layout\.fabInset \+ insets\.bottom/, 'El FAB debe respetar el inset inferior real del sistema.');
+assert.doesNotMatch(primitives, /styles\.statLabel[^>]*numberOfLines=\{1\}/, 'Las estadísticas deben crecer con texto ampliado.');
 
 console.log('visual-foundations-smoke-test: fundamentos Nex y componentes accesibles verificados');

@@ -16,6 +16,7 @@ const theme = fs.readFileSync(path.join(root, 'src/theme/theme.js'), 'utf8');
 const onboarding = fs.readFileSync(path.join(root, 'src/screens/OnboardingScreen.js'), 'utf8');
 const tutorialGuide = fs.readFileSync(path.join(root, 'src/services/tutorialGuide.js'), 'utf8');
 const settings = fs.readFileSync(path.join(root, 'src/screens/SettingsScreen.js'), 'utf8');
+const settingsSearch = fs.readFileSync(path.join(root, 'src/services/settingsSearch.js'), 'utf8');
 const appData = fs.readFileSync(path.join(root, 'src/context/AppDataContext.js'), 'utf8');
 const icon = fs.readFileSync(path.join(root, 'src/components/Icon.tsx'), 'utf8');
 const tabs = fs.readFileSync(path.join(root, 'src/navigation/tabs.js'), 'utf8');
@@ -132,32 +133,32 @@ assert.match(settings, /navigation\/tabMetadata/, 'Ajustes debe leer metadatos s
 assert.doesNotMatch(settings, /navigation\/tabs['"]/, 'Ajustes no debe importar el módulo que a su vez carga Ajustes.');
 assert.match(tabMetadata, /export function tabByName/, 'Los metadatos de pestañas deben seguir disponibles para Ajustes.');
 for (const category of ['Perfil', 'Apariencia y personalización', 'Alarmas y notificaciones', 'Privacidad y seguridad', 'Widgets Android', 'Datos, respaldos y restauración', 'Ayuda y acerca de NexusDay']) {
-  assert.ok(settings.includes(category), `Ajustes debe agrupar sus controles en ${category}.`);
+  assert.ok(settingsSearch.includes(category), `El catálogo de Ajustes debe agrupar sus controles en ${category}.`);
 }
 assert.doesNotMatch(settings, /onPress=\{toggleGoogle\}|onPress=\{syncNow\}/, 'Ajustes no debe presentar controles simulados de conexión o sincronización Google.');
 assert.doesNotMatch(settings, /SectionTitle title="Cuenta y[^"\n]*Google/, 'Ajustes no debe conservar un apartado de conexión Google ficticio.');
 assert.doesNotMatch(settings, /toggleGoogle|syncNow/, 'El estado de demostración Google debe salir del flujo de Ajustes.');
 assert.match(accordion, /<Icon name=\{icon\}/, 'Los acordeones de Ajustes deben utilizar el registro de iconos de la app.');
 assert.match(settings, /accessibilityLabel="Permiso del micrófono"/);
-assert.match(settings, /icon="shieldCheck"/);
+assert.match(settingsSearch, /icon: 'shieldCheck'/);
 assert.doesNotMatch(settings, /SectionTitle title="Widgets"/, 'No debe aparecer una categoría de widgets antes de que exista una implementación.');
 assert.match(settings, /settings\?\.reduceMotion === true/, 'La preferencia de movimiento reducido debe manejarse como opt-in y compatible con preferencias antiguas.');
 assert.match(settings, /SELECTABLE_SURFACE_MODES\.map/, 'Ajustes debe mostrar solo los tres temas seleccionables.');
 assert.doesNotMatch(settings, /\{SURFACE_MODES\.map/, 'Ajustes no debe mostrar el tema monocromático heredado como opción nueva.');
 assert.match(settings, /identityHero/, 'Ajustes debe abrir con un encabezado visual propio.');
 assert.match(settings, /resolvePreviewAccent\(getAccentTheme\(accentId\), mode\.id, surfaceId\)/, 'Las previews deben pintar el acento correspondiente al tema real.');
-const settingsOrder = ['title="Perfil"', 'title="Apariencia y personalizaci', 'title="Alarmas y notificaciones"', 'title="Privacidad y seguridad"', 'title="Widgets Android"', 'title="Datos, respaldos y restauración"', 'title="Ayuda y acerca de NexusDay"'];
-const settingsPositions = settingsOrder.map((marker) => settings.indexOf(marker));
+const settingsOrder = ["id: 'profile'", "id: 'appearance'", "id: 'notifications'", "id: 'privacy'", "id: 'widgets'", "id: 'data'", "id: 'help'"];
+const settingsPositions = settingsOrder.map((marker) => settingsSearch.indexOf(marker));
 assert.ok(settingsPositions.every((position) => position >= 0), 'Ajustes debe mantener visibles sus siete grupos en el orden solicitado.');
 assert.ok(settingsPositions.every((position, index) => index === 0 || position > settingsPositions[index - 1]), 'Ajustes debe ordenar perfil, apariencia, permisos, privacidad, widgets, ayuda, datos y acerca de.');
 assert.match(settings, /<Accordion title="Personalizar naveg/, 'La personalización de navegación debe mantenerse dentro del grupo de apariencia sin romper el orden principal.');
 assert.doesNotMatch(settings, /<SettingsSection title="Personalizar naveg/, 'La navegación no debe intercalar un apartado principal adicional en Ajustes.');
 assert.match(settings, /label="Subir"[\s\S]*?label="Bajar"/, 'Los controles para reordenar la navegación deben tener nombres legibles y accesibles.');
-assert.match(settings, /accessibilityLabel="Permiso del micrófono"[\s\S]*?title="Privacidad y seguridad"/, 'El permiso de micrófono debe quedar visible junto a las notificaciones y antes de privacidad.');
+assert.match(settings, /accessibilityLabel="Permiso del micrófono"[\s\S]*?section=\{SETTINGS_SECTIONS\[3\]\}/, 'El permiso de micrófono debe quedar visible junto a las notificaciones y antes de privacidad.');
 assert.match(settings, /permission\.status === 'unknown'[\s\S]*?Sin consultar/, 'Los permisos sin consulta deben mostrarse como pendientes, no como bloqueados.');
 assert.match(settings, /permission\.status === 'unsupported'[\s\S]*?No disponible/, 'Los permisos no compatibles deben distinguirse de los permisos denegados.');
-assert.match(settings, /nombre y ocupación se guardan solo en este dispositivo/, 'El perfil debe explicar su uso local y no simular una cuenta en la nube.');
-assert.match(settings, /title="Datos, respaldos y restauración"[\s\S]*?Borrar colecciones y rutinas[\s\S]*?title="Ayuda y acerca de NexusDay"/, 'La acción destructiva debe quedar al cierre de datos, después de exportar e importar.');
+assert.match(settings, /Perfil local · sin cuenta ni sincronización externa/, 'El perfil debe explicar su uso local y no simular una cuenta en la nube.');
+assert.match(settings, /section=\{SETTINGS_SECTIONS\[5\]\}[\s\S]*?Borrar colecciones y rutinas[\s\S]*?section=\{SETTINGS_SECTIONS\[6\]\}/, 'La acción destructiva debe quedar al cierre de datos, después de exportar e importar.');
 for (const asset of ['nex-decor-halo.png', 'nex-decor-ring.png']) {
   assert.ok(fs.existsSync(path.join(root, 'assets/nex/decor', asset)), `Ajustes debe integrar el recurso Nex ${asset}.`);
   assert.ok(settings.includes(asset), `Ajustes debe usar el recurso Nex ${asset}.`);
