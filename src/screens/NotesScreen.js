@@ -325,8 +325,17 @@ export default function NotesScreen({ navigation }) {
         ? await syncNoteAlarm({ ...payload, id: savedId, private: Boolean(values.private) }, values.alarmNotificationId)
         : { alarmNotificationId: null };
       if (typeof syncNoteAlarm === 'function') {
-        if (mode === 'edit') await updateNote(id, { alarmNotificationId: alarm.alarmNotificationId });
-        else if (savedId) await updateNote(savedId, { alarmNotificationId: alarm.alarmNotificationId });
+        const alarmLinked = mode === 'edit'
+          ? await updateNote(id, { alarmNotificationId: alarm.alarmNotificationId })
+          : savedId ? await updateNote(savedId, { alarmNotificationId: alarm.alarmNotificationId }) : false;
+        if (alarm.alarmNotificationId && !alarmLinked) {
+          await cancelAlarm(alarm.alarmNotificationId);
+          if (mode === 'create' && savedId) {
+            setSheet((current) => current ? ({ ...current, mode: 'edit', id: savedId, original: committed, initialValues: current.values }) : current);
+          }
+          setPickError('La nota se guardó, pero su alarma no pudo vincularse. Se reintentará al abrir la app.');
+          return;
+        }
       }
 
       if (original?.audio?.uri && original.audio.uri !== payload.audio?.uri) deleteRecording(original.audio);

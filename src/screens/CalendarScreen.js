@@ -350,8 +350,16 @@ export default function CalendarScreen({ navigation }) {
 
     const alarm = await syncEventAlarm({ ...record, id: mode === 'edit' ? id : committed.id }, values.alarmNotificationId);
     const alarmId = alarm.alarmNotificationId;
-    if (mode === 'edit') await updateEvent(id, { alarmNotificationId: alarmId });
-    else if (committed?.id) await updateEvent(committed.id, { alarmNotificationId: alarmId });
+    const alarmLinked = mode === 'edit'
+      ? await updateEvent(id, { alarmNotificationId: alarmId })
+      : committed?.id ? await updateEvent(committed.id, { alarmNotificationId: alarmId }) : false;
+    if (alarmId && !alarmLinked) {
+      await cancelAlarm(alarmId);
+      setSaving(false);
+      setNotice('El evento se guardó, pero la alarma no pudo vincularse. Se reintentará al abrir la app.');
+      setSheet(null);
+      return;
+    }
 
     setSaving(false);
     setNotice(alarm.notice || result.notice);
@@ -370,7 +378,9 @@ export default function CalendarScreen({ navigation }) {
     });
     setBirthdaySaving(false);
     setNotice(result.notice);
-    if (result.status !== 'write-failed') setBirthdaySheet(null);
+    if (result.status === 'link-failed') {
+      setBirthdaySheet((current) => current ? ({ ...current, mode: 'edit', id: result.savedId, initialValues: current.values }) : current);
+    } else if (result.status !== 'write-failed') setBirthdaySheet(null);
   };
 
   const confirmDelete = async () => {
