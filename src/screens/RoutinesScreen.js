@@ -237,9 +237,7 @@ export default function RoutinesScreen({ navigation, route }) {
   return (
     <>
       <Screen title="Mi rutina" subtitle="Hábitos personales, sin mezclar tu horario de clases." headerRight={null}>
-        <Text style={[typography.small, styles.intro]}>
-          Crea una rutina recurrente para estudio, trabajo o tu vida personal. Cada rutina se guarda una sola vez y su progreso queda asociado a cada fecha.
-        </Text>
+        <Text style={[typography.small, styles.intro]}>Organiza hábitos recurrentes y marca el progreso de cada día.</Text>
         {notice ? <Text accessibilityRole="alert" style={[typography.small, styles.notice]}>{notice}</Text> : null}
         {routinesRecoveryError ? <Card accent={colors.warning} style={styles.warning}>
           <Text style={typography.bodyStrong}>No se pudieron leer las rutinas guardadas</Text>
@@ -432,7 +430,7 @@ const styles = themedStyles({
   emptyArt: { width: 112, height: 112, borderRadius: radius.md, backgroundColor: colors.surfaceAlt },
   emptyCopy: { flex: 1, minWidth: 160, gap: spacing.xs },
   warning: { gap: spacing.xs },
-  routineCard: { gap: spacing.sm },
+  routineCard: { gap: spacing.sm, paddingVertical: spacing.md },
   routineCardCompleted: { backgroundColor: colors.mintSoft, borderColor: colors.mint },
   routineHeading: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', justifyContent: 'space-between', gap: spacing.sm },
   routineIcon: { width: 40, height: 40, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },

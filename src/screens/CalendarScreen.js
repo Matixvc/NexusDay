@@ -19,6 +19,7 @@ import {
   Pill,
   PrimaryButton,
   Screen,
+  SectionTitle,
   TextButton,
 } from '../components/ui/primitives';
 import { ColorPicker, PickerTrigger, TextArea, TextField } from '../components/ui/inputs';
@@ -570,6 +571,7 @@ export default function CalendarScreen({ navigation }) {
       >
         {sheet ? (
           <>
+            <SectionTitle title="Información principal" variant="editorial" />
             <TextField
               label="Título"
               value={sheet.values.title}
@@ -578,6 +580,7 @@ export default function CalendarScreen({ navigation }) {
               autoFocus
               maxLength={60}
             />
+            <SectionTitle title="Fecha y hora" />
             <DateField label="Día" value={sheet.values.dateKey} onChange={(dateKey) => setValue({ dateKey })} />
             <TimeField label="Hora de inicio" value={sheet.values.time} onChange={(time) => setValue({ time })} />
             <TimeField
@@ -592,8 +595,8 @@ export default function CalendarScreen({ navigation }) {
                   : 'Opcional: cuánto dura el evento.'
               }
             />
+            <SectionTitle title="Categoría" />
             <View style={styles.categoryWrap}>
-              <Text style={typography.overline}>Categoría</Text>
               <View style={styles.categoryRow}>
                 {EVENT_CATEGORIES.map((option) => {
                   const selectedCat = (sheet.values.category || 'Personal') === option.id;
@@ -610,6 +613,7 @@ export default function CalendarScreen({ navigation }) {
                 })}
               </View>
             </View>
+            <SectionTitle title="Recordatorios y alarmas" />
             <View style={styles.leadWrap}>
               <SwitchRow
                 title="Avisarme"
@@ -655,6 +659,7 @@ export default function CalendarScreen({ navigation }) {
                 </>
               ) : null}
             </View>
+            <SectionTitle title="Notas" />
             <TextArea
               label="Notas (opcional)"
               value={sheet.values.notes}
@@ -662,6 +667,7 @@ export default function CalendarScreen({ navigation }) {
               placeholder="Detalles, dirección, qué llevar…"
               minHeight={80}
             />
+            <SectionTitle title="Personalización" />
             <ColorPicker value={sheet.values.color} onChange={(color) => setValue({ color })} />
             {sheet.mode === 'edit' ? (
               <View style={styles.destructiveSection}>
@@ -820,15 +826,15 @@ const styles = themedStyles({
   filterBar: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, padding: spacing.xs, borderRadius: radius.lg, backgroundColor: colors.surfaceAlt, borderWidth: 1, borderColor: colors.border },
   filters: { flex: 1, minWidth: 0 },
   filterContent: { gap: spacing.xs, paddingRight: spacing.sm },
-  calendarCard: { paddingVertical: spacing.md, marginBottom: 0 },
+  calendarCard: { paddingVertical: spacing.sm, marginBottom: 0 },
   calendarCardCompact: { marginHorizontal: -spacing.md, paddingHorizontal: 0, borderRadius: radius.lg },
-  calendarTouchArea: { gap: spacing.sm },
-  monthFocus: { minHeight: 88, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.lg, backgroundColor: colors.editorialSurface, borderWidth: 1, borderColor: colors.borderStrong },
+  calendarTouchArea: { gap: spacing.xs },
+  monthFocus: { minHeight: 68, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.xs, borderRadius: radius.lg, backgroundColor: colors.editorialSurface, borderWidth: 1, borderColor: colors.borderStrong },
   selectedDateSummary: { borderColor: colors.violet },
   monthFocusCopy: { flex: 1, minWidth: 0, gap: spacing.xs },
   monthFocusKicker: { ...typography.overline, color: colors.accent, letterSpacing: 1 },
   monthFocusDate: { ...typography.h2, color: colors.text, textTransform: 'capitalize' },
-  monthToolbar: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.xs },
+  monthToolbar: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.xs },
   monthButton: { width: 48, height: 48, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceAlt, borderWidth: 1, borderColor: colors.border },
   monthTitle: { flex: 1, textAlign: 'center', ...typography.h2, textTransform: 'capitalize' },
   calendar: { width: '100%', backgroundColor: 'transparent' },

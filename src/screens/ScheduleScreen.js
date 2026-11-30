@@ -121,6 +121,7 @@ export default function ScheduleScreen({ navigation, route }) {
 
   const dayMinutes = dayActivities.reduce((total, item) => total + Math.max(0, durationOf(item)), 0);
   const weekMinutes = activities.reduce((total, item) => total + Math.max(0, durationOf(item)), 0);
+  const scheduledDays = new Set(activities.map((item) => item.day)).size;
 
   const upcoming = useMemo(() => {
     const now = new Date();
@@ -359,9 +360,9 @@ export default function ScheduleScreen({ navigation, route }) {
         headerRight={<Pill label={`${activities.length} actividades`} />}
       >
         <View style={styles.statsRow}>
-          <Stat value={dayActivities.length} label={dayLabel} />
-          <Stat value={formatDuration(dayMinutes)} label="En el día" accent={colors.accent} />
-          <Stat value={formatDuration(weekMinutes)} label="En la semana" />
+          <Stat value={dayActivities.length} label={`Clases · ${dayLabel}`} />
+          <Stat value={formatDuration(dayMinutes)} label="Duración del día" accent={colors.accent} />
+          <Stat value={formatDuration(weekMinutes)} label={`Semana · ${scheduledDays} ${scheduledDays === 1 ? 'día' : 'días'}`} />
         </View>
 
         <ChipScroller>
@@ -371,6 +372,7 @@ export default function ScheduleScreen({ navigation, route }) {
               label={index === todayIndex ? `Hoy · ${option.short}` : option.short}
               selected={index === day}
               onPress={() => setDay(index)}
+              accessibilityLabel={`${option.long}${index === todayIndex ? ', hoy' : ''}`}
             />
           ))}
         </ChipScroller>
@@ -472,7 +474,7 @@ export default function ScheduleScreen({ navigation, route }) {
         )}
       </Screen>
 
-      <Fab onPress={openCreate} />
+      <Fab onPress={openCreate} label="Crear actividad del horario" />
 
       <Sheet
         visible={Boolean(sheet)}
@@ -722,10 +724,10 @@ function HubAction({ glyph, label, hint, onPress, tone }) {
 }
 
 const styles = themedStyles({
-  statsRow: { flexDirection: 'row', gap: spacing.sm },
+  statsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   noticeRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   upcomingTitle: { marginTop: 2 },
-  activityCard: { paddingVertical: spacing.md },
+  activityCard: { paddingVertical: spacing.sm },
   activityCardCompleted: { backgroundColor: colors.mintSoft, borderColor: colors.mint },
   activityCardSuspended: { backgroundColor: colors.warningSoft, borderColor: colors.warning },
   scheduleTimeline: { gap: 0 },
@@ -734,7 +736,7 @@ const styles = themedStyles({
   scheduleNode: { position: 'absolute', top: spacing.xl, width: 12, height: 12, borderRadius: radius.pill, borderWidth: 2, borderColor: colors.background, zIndex: 2 },
   scheduleLineTop: { position: 'absolute', top: 0, bottom: '50%', width: 2, backgroundColor: colors.borderStrong },
   scheduleLineBottom: { position: 'absolute', top: '50%', bottom: 0, width: 2, backgroundColor: colors.borderStrong },
-  activityRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: spacing.lg },
+  activityRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: spacing.md },
   activityHeading: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
   timeColumn: { width: 64, gap: 2 },
   timeValue: { fontSize: 14.5, fontWeight: '700', color: colors.text },

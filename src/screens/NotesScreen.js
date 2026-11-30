@@ -705,6 +705,10 @@ export default function NotesScreen({ navigation }) {
             }}
             ListHeaderComponent={headerContent}
             ListEmptyComponent={emptyContent}
+            initialNumToRender={10}
+            maxToRenderPerBatch={10}
+            windowSize={9}
+            updateCellsBatchingPeriod={50}
           />
         </View>
       </Screen>
@@ -1082,12 +1086,8 @@ const NoteRow = memo(function NoteRow({ note, grid, onOpen, onTogglePin, onDelet
           <View style={styles.noteFooter}>
             <Text style={styles.noteTime}>{exposed ? timeAgo(displayNote.updatedAt) : 'Contenido protegido'}</Text>
             <View style={styles.noteActions}>
-              {exposed ? (
-                <TextButton label={note.pinned ? 'Quitar fija' : 'Fijar'} tone="ghost" onPress={togglePin} />
-              ) : (
-                <TextButton label="Abrir" tone="ghost" onPress={open} />
-              )}
-              <TextButton label="Borrar" tone="danger" onPress={askDelete} />
+              {exposed ? <TextButton label={note.pinned ? 'Quitar fija' : 'Fijar'} tone="ghost" onPress={togglePin} style={styles.noteAction} /> : <TextButton label="Abrir" tone="ghost" onPress={open} style={styles.noteAction} />}
+              <TextButton label="Borrar" tone="danger" onPress={askDelete} style={styles.noteAction} />
             </View>
           </View>
         )}
@@ -1245,8 +1245,8 @@ const styles = themedStyles({
   tagChipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   pressed: { opacity: 0.68 },
 
-  swipeRow: { marginBottom: spacing.md },
-  noteCard: { gap: spacing.md, borderRadius: radius.xl, paddingVertical: spacing.lg, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.elevated },
+  swipeRow: { marginBottom: spacing.sm },
+  noteCard: { gap: spacing.sm, borderRadius: radius.lg, paddingVertical: spacing.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.elevated },
   noteCardPinned: { borderWidth: 1.5, borderColor: colors.amber, backgroundColor: colors.amberSoft },
   noteHeader: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
   noteTitle: { flex: 1, fontSize: 16, lineHeight: 22 },
@@ -1262,7 +1262,8 @@ const styles = themedStyles({
     marginTop: 2,
   },
   noteTime: { fontSize: 11.5, fontWeight: '600', color: colors.textMuted },
-  noteActions: { flexDirection: 'row', alignItems: 'center', marginRight: -spacing.md },
+  noteActions: { flexDirection: 'row', alignItems: 'center', gap: 0, marginRight: -spacing.sm },
+  noteAction: { minHeight: 44, paddingHorizontal: spacing.sm },
   pinRow: {
     flexDirection: 'row',
     alignItems: 'center',

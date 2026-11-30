@@ -23,9 +23,9 @@ import { AnytimeSection, CurrentActivitySection, TimedAgendaSection } from './ho
 
 /** Nombre configurado en app.json, para que los textos sigan un rename sin tocar código. */
 const APP_NAME = Constants.expoConfig?.name || 'NexusDay';
+const NEX_HOME_ART = require('../../assets/nex/u11/backgrounds/nex-flow.jpg');
 const SCHEDULE_ART = require('../../assets/nex/schedule/nex-schedule-compact.jpg');
 const FREE_DAY_ART = require('../../assets/nex/schedule/nex-schedule-free-day.jpg');
-const NEX_HOME_ART = require('../../assets/nex/u11/backgrounds/nex-flow.jpg');
 
 export default function HomeScreen({ navigation }) {
   const {
