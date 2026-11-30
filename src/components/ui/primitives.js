@@ -222,13 +222,19 @@ function PrimaryButton({ label, onPress, disabled, style }) {
 
 function Fab({ onPress, label = 'Agregar' }) {
   const roles = componentColors();
+  const insets = useSafeAreaInsets();
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label === '+' ? 'Agregar' : label}
       accessibilityHint="Abre el formulario para crear un elemento."
-      style={({ pressed }) => [styles.fab, { backgroundColor: roles.identity }, shadow.fab, pressed ? styles.pressed : null]}
+      style={({ pressed }) => [
+        styles.fab,
+        { backgroundColor: roles.identity, bottom: layout.fabInset + insets.bottom },
+        shadow.fab,
+        pressed ? styles.pressed : null,
+      ]}
     >
       <Icon name="plus" size={24} color={roles.identityInk} />
     </Pressable>
@@ -471,7 +477,6 @@ const styles = themedStyles({
   fab: {
     position: 'absolute',
     right: layout.gutter,
-    bottom: layout.fabInset,
     width: 56,
     height: 56,
     borderRadius: radius.pill,

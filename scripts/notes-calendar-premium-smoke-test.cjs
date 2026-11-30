@@ -10,6 +10,7 @@ const calendar = fs.readFileSync(path.join(root, 'src/screens/CalendarScreen.js'
 assert.match(notes, /<FlatList[\s\S]*?data=\{rows\}[\s\S]*?numColumns=\{1\}/);
 assert.match(notes, /type:\s*'section'[\s\S]*?type:\s*'note'[\s\S]*?type:\s*'gridRow'/);
 assert.match(notes, /const NoteRow = memo/);
+assert.doesNotMatch(notes, /filterLabel:\s*\{[^}]*marginBottom:\s*-/s, 'Las etiquetas de filtros no deben superponerse a los chips.');
 
 // Premium notes distinguish content without images per row or private disclosure.
 assert.match(notes, /NEX_NOTES_EMPTY_IMAGE.*nex-notes-empty\.jpg/);

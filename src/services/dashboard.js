@@ -69,6 +69,10 @@ export function formatTimeUntil(minutes) {
   const safe = Math.ceil(minutes);
   if (safe === 0) return 'Ahora';
   if (safe < 120) return `En ${safe} min`;
+  if (safe >= 48 * 60) {
+    const days = Math.ceil(safe / (24 * 60));
+    return `En ${days} días`;
+  }
   const hours = Math.floor(safe / 60);
   const remaining = safe % 60;
   return remaining ? `En ${hours} h ${remaining}m` : `En ${hours} h`;

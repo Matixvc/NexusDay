@@ -8,6 +8,7 @@ const home = read('src/screens/HomeScreen.js');
 const sections = read('src/screens/home/DaySections.js');
 const schedule = read('src/screens/ScheduleScreen.js');
 const routines = read('src/screens/RoutinesScreen.js');
+const dashboard = read('src/services/dashboard.js');
 
 // Día a Día: same information architecture, clearer hierarchy and semantic color.
 assert.match(home, /CurrentActivitySection[\s\S]*TimedAgendaSection[\s\S]*AnytimeSection[\s\S]*Organizar mi día/, 'Debe conservar Ahora, Después, En cualquier momento y Organizar mi día.');
@@ -17,6 +18,7 @@ assert.match(sections, /nowSurfaceActive: \{[^}]*borderColor: colors\.mint/, 'La
 assert.match(sections, /index === 0 \? styles\.timelineRowNext/, 'La siguiente actividad debe destacar sin añadir otra tarjeta.');
 assert.match(sections, /completionAccent:[^\n]*colors\.mint/, 'Completar rutinas debe usar menta y no depender del acento personal.');
 assert.match(sections, /reduceMotion[\s\S]*accentOpacity\.setValue[\s\S]*Animated\.timing/, 'La microinteracción debe seguir respetando movimiento reducido.');
+assert.match(dashboard, /safe >= 48 \* 60[\s\S]*días/, 'Los compromisos lejanos deben expresarse en días y no en cientos de horas.');
 
 // Horario: expressive timeline, real states and untruncated content.
 assert.match(schedule, /NEX_SCHEDULE_FREE_DAY_ART = require\('[^']*nex-schedule-free-day\.jpg'\)/, 'El estado vacío debe reutilizar el recurso Nex existente.');

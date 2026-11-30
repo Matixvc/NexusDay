@@ -818,7 +818,7 @@ export default function SettingsScreen({ navigation }) {
         <Card style={styles.card}>
           <SwitchRow
             title="Mostrar nombres de clases"
-            hint="Desactivado por defecto. Solo comparte nombres y horas del horario; nunca notas ni otros datos."
+            hint={`Estado actual: ${settings?.scheduleWidgetShowDetails === true ? 'activado' : 'desactivado'}. Al instalar viene desactivado. Solo comparte nombres y horas del horario; nunca notas ni otros datos.`}
             value={settings?.scheduleWidgetShowDetails === true}
             onValueChange={(value) => updateSettings({ scheduleWidgetShowDetails: value })}
           />
@@ -891,8 +891,8 @@ export default function SettingsScreen({ navigation }) {
             <Pill label="Local-first" tone="accent" />
           </View>
           <Text style={[typography.caption, styles.aboutText]}>
-            La grabación de voz y los avisos usan módulos nativos, así que la app necesita una
-            versión de desarrollo (npx expo run:android o eas build --profile development) para esas funciones.
+            La grabación de voz y los avisos locales funcionan en la app instalada. Android controla
+            sus permisos, el sonido y la precisión de las alarmas desde los ajustes del sistema.
           </Text>
         </Card>
 
@@ -1092,6 +1092,7 @@ const styles = themedStyles({
   previewAction: { width: '30%', height: 9, borderRadius: radius.pill },
   surfaceChoiceTop: { minHeight: 36, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs },
   surfaceLabel: { ...typography.label, fontSize: 13, color: colors.text, textAlign: 'center', flexShrink: 1 },
+  fieldLabel: { ...typography.label, color: colors.text },
   tabRow: {
     flexDirection: 'row',
     alignItems: 'center',

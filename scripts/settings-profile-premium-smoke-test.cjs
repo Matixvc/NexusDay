@@ -32,12 +32,15 @@ assert.match(settings, /accessibilityRole="radiogroup"/);
 assert.match(settings, /accessibilityRole="radio"/);
 assert.match(settings, /ThemePreview/);
 assert.doesNotMatch(settings, /appearanceCard:[^\n]*shadowOpacity/);
+assert.match(settings, /fieldLabel:\s*\{[^}]*color:\s*colors\.text/s, 'Las etiquetas de apariencia deben usar texto semántico en todos los temas.');
 
 // Android permissions, alarm truthfulness and help remain directly reachable.
 assert.match(settings, /title="Alarmas y notificaciones"[\s\S]*?Notificaciones[\s\S]*?Micrófono[\s\S]*?Alarmas exactas/);
 assert.match(settings, /Sonido predeterminado y vibración configurados por Android/);
 assert.match(settings, /Linking\.openSettings\(\)/);
 assert.match(settings, /title="Ayuda y acerca de NexusDay"[\s\S]*?label="Ver el tutorial otra vez"/);
+assert.doesNotMatch(settings, /necesita una[\s\S]{0,120}versi[oó]n de desarrollo/i, 'La ayuda no debe presentar una limitación de Expo Go como requisito de la APK instalada.');
+assert.match(settings, /Estado actual:/, 'La descripción del widget debe distinguir el estado actual del valor inicial.');
 assert.match(settings, /headerLeft=[\s\S]*?navigation\.canGoBack\(\)/);
 
 console.log('settings-profile-premium-smoke-test: NVP-05 hierarchy, accessibility and preserved contracts verified');

@@ -37,5 +37,6 @@ assert.match(switches, /accessibilityHint=\{accessibilityHint\}/, 'Los switches 
 assert.match(sheets, /accessibilityRole="header"/, 'Los títulos de sheets deben formar parte de la jerarquía de TalkBack.');
 assert.match(sheets, /accessibilityRole="radio"[\s\S]*accessibilityState=\{\{ selected \}\}/, 'Las opciones de selección única deben anunciar su estado.');
 assert.match(sheets, /accessibilityLabel=\{confirmLabel\}[\s\S]*accessibilityRole="button"/, 'La confirmación destructiva debe tener nombre y rol explícitos.');
+assert.match(primitives, /bottom:\s*layout\.fabInset \+ insets\.bottom/, 'El FAB debe respetar el inset inferior real del sistema.');
 
 console.log('visual-foundations-smoke-test: fundamentos Nex y componentes accesibles verificados');

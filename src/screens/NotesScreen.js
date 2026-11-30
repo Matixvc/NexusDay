@@ -1165,7 +1165,7 @@ const styles = themedStyles({
   summaryLabel: { ...typography.caption, color: colors.textSecondary },
   summaryDivider: { width: 1, height: 22, backgroundColor: colors.borderStrong },
   summarySpacer: { flex: 1 },
-  filterLabel: { ...typography.overline, color: colors.textMuted, marginBottom: -spacing.sm },
+  filterLabel: { ...typography.overline, color: colors.textMuted, marginBottom: spacing.xs },
 
   // Filtros y alternador de vista.
   tagScroller: { gap: spacing.sm, paddingRight: layout.gutter },
