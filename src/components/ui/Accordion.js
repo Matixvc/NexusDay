@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Animated, LayoutAnimation, Platform, Pressable, Text, UIManager, View } from 'react-native';
 import { themedStyles, colors, radius, spacing, typography } from '../../theme/theme';
 import { select as selectHaptic } from '../../services/haptics';
+import { Icon } from '../Icon';
 
 /**
  * Sección colapsable usada en Ajustes › Permisos y Seguridad.
@@ -12,27 +13,33 @@ import { select as selectHaptic } from '../../services/haptics';
  * una vez (UIManager) para que la transición sea suave. `defaultOpen` empieza abierto para que
  * los permisos se lean de un vistazo, y el háptico de selección acompaña cada apertura/cierre.
  */
-function Accordion({ title, subtitle, icon, children, defaultOpen = false }) {
-  const [open, setOpen] = useState(defaultOpen);
+function Accordion({ title, subtitle, icon, children, defaultOpen = false, open: controlledOpen, onToggle, reduceMotion = false }) {
+  const [internalOpen, setInternalOpen] = useState(defaultOpen);
+  const controlled = typeof controlledOpen === 'boolean';
+  const open = controlled ? controlledOpen : internalOpen;
   // An Animated.Value that survives re-renders without ever being read during render.
   const [rotate] = useState(() => new Animated.Value(defaultOpen ? 1 : 0));
 
   useEffect(() => {
     Animated.timing(rotate, {
       toValue: open ? 1 : 0,
-      duration: 180,
+      duration: reduceMotion ? 0 : 180,
       useNativeDriver: true,
     }).start();
-  }, [open, rotate]);
+  }, [open, reduceMotion, rotate]);
 
   const toggle = () => {
     selectHaptic();
     // LayoutAnimation gives the list a native, smooth reflow on both platforms.
-    if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
-      UIManager.setLayoutAnimationEnabledExperimental(true);
+    if (!reduceMotion) {
+      if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
+        UIManager.setLayoutAnimationEnabledExperimental(true);
+      }
+      LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
     }
-    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-    setOpen((prev) => !prev);
+    const next = !open;
+    if (!controlled) setInternalOpen(next);
+    onToggle?.(next);
   };
 
   const chevron = rotate.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '180deg'] });
@@ -46,7 +53,7 @@ function Accordion({ title, subtitle, icon, children, defaultOpen = false }) {
         accessibilityLabel={title}
         style={({ pressed }) => [styles.header, pressed ? styles.pressed : null]}
       >
-        {icon ? <Text style={styles.icon}>{icon}</Text> : null}
+        {icon ? <Icon name={icon} size={18} color={colors.accent} /> : null}
         <View style={styles.headerText}>
           <Text style={typography.bodyStrong}>{title}</Text>
           {subtitle ? <Text style={typography.caption}>{subtitle}</Text> : null}
@@ -77,10 +84,10 @@ const styles = themedStyles({
     gap: spacing.md,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.lg,
+    minHeight: 56,
   },
-  icon: { fontSize: 18 },
   headerText: { flex: 1, gap: 2 },
-  chevron: { fontSize: 16, color: colors.textMuted },
+  chevron: { fontFamily: typography.body.fontFamily, fontSize: 16, color: colors.textMuted },
   body: {
     gap: spacing.md,
     paddingHorizontal: spacing.lg,
