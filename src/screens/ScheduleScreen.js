@@ -378,7 +378,7 @@ export default function ScheduleScreen({ navigation, route }) {
         </ChipScroller>
 
         {isToday && upcoming && upcomingIn ? (
-          <Card accent={upcoming.color}>
+          <Card accent={upcoming.color} style={styles.upcomingCard}>
             <Text style={typography.overline}>Siguiente</Text>
             <Text style={[typography.title, styles.upcomingTitle]}>
               {upcoming.title}
@@ -724,8 +724,9 @@ function HubAction({ glyph, label, hint, onPress, tone }) {
 }
 
 const styles = themedStyles({
-  statsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  statsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, padding: spacing.sm, borderRadius: radius.xl, backgroundColor: colors.violetSoft },
   noticeRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  upcomingCard: { backgroundColor: colors.blueSoft, borderColor: colors.blue },
   upcomingTitle: { marginTop: 2 },
   activityCard: { paddingVertical: spacing.sm },
   activityCardCompleted: { backgroundColor: colors.mintSoft, borderColor: colors.mint },

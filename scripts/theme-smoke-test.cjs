@@ -70,7 +70,8 @@ const expectedIds = ['light', 'dark', 'mono', 'nex'];
 const selectableIds = ['light', 'dark', 'nex'];
 const historicalAccentIds = ['verde', 'cian', 'azul', 'rojo', 'amarillo', 'purpura'];
 const tokenKeys = Object.keys(surfaces[0].tokens).sort();
-const colorfulRoleKeys = ['violet', 'violetSoft', 'violetInk', 'editorialSurface', 'editorialInk', 'selectedSurface', 'progressTrack', 'violetContainer', 'onVioletContainer', 'mintContainer', 'onMintContainer', 'coralContainer', 'onCoralContainer', 'amberContainer', 'onAmberContainer'];
+const colorfulRoleKeys = ['violet', 'violetSoft', 'violetInk', 'blue', 'blueSoft', 'blueInk', 'editorialSurface', 'editorialInk', 'selectedSurface', 'progressTrack', 'violetContainer', 'onVioletContainer', 'mintContainer', 'onMintContainer', 'coralContainer', 'onCoralContainer', 'amberContainer', 'onAmberContainer', 'blueContainer', 'onBlueContainer'];
+const visual04ExtensionKeys = new Set(['blue', 'blueSoft', 'blueInk', 'blueContainer', 'onBlueContainer']);
 const stableSurfaceHashes = {
   light: 'ca4f584ec9517390d52528443bc8073e0ea988e5450898727f2686ac192aeeb1',
   dark: 'e74a6b5f9ae1abacaa47cb569bc7c599494ef3b4395bc3f87e9cdff441675f63',
@@ -95,7 +96,8 @@ assert(JSON.stringify(accents.map((accent) => accent.id)) === JSON.stringify(his
 assert(overlay, 'No se pudo leer el overlay real del runtime.');
 for (const [id, expectedHash] of Object.entries(stableSurfaceHashes)) {
   const mode = surfaces.find((surface) => surface.id === id);
-  const actualHash = crypto.createHash('sha256').update(JSON.stringify(mode)).digest('hex');
+  const stableMode = { ...mode, tokens: Object.fromEntries(Object.entries(mode.tokens).filter(([key]) => !visual04ExtensionKeys.has(key))) };
+  const actualHash = crypto.createHash('sha256').update(JSON.stringify(stableMode)).digest('hex');
   assert(actualHash === expectedHash, `${id}: la identidad visual de Blanco/Oscuro no debe cambiar durante NEX-PRO-S2.`);
 }
 
@@ -111,12 +113,14 @@ for (const surface of surfaces) {
     assertContrast(`${surface.id}.mint`, tokens.mint, background);
     assertContrast(`${surface.id}.amber`, tokens.amber, background);
     assertContrast(`${surface.id}.coral`, tokens.coral, background);
+    assertContrast(`${surface.id}.blue`, tokens.blue, background);
   }
   assertContrast(`${surface.id}.mintInk`, tokens.mintInk, tokens.mint);
   assertContrast(`${surface.id}.amberInk`, tokens.amberInk, tokens.amber);
   assertContrast(`${surface.id}.coralInk`, tokens.coralInk, tokens.coral);
+  assertContrast(`${surface.id}.blueInk`, tokens.blueInk, tokens.blue);
   assertContrast(`${surface.id}.editorialInk`, tokens.editorialInk, tokens.editorialSurface);
-  for (const tone of ['Violet', 'Mint', 'Coral', 'Amber']) {
+  for (const tone of ['Violet', 'Mint', 'Coral', 'Amber', 'Blue']) {
     assertContrast(`${surface.id}.on${tone}Container`, tokens[`on${tone}Container`], tokens[`${tone.toLowerCase()}Container`]);
   }
 

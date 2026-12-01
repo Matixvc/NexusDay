@@ -43,11 +43,24 @@ for (const mode of surfaceSandbox.__surfaceModes) {
     ['onMintContainer/mintContainer', mode.tokens.onMintContainer, mode.tokens.mintContainer],
     ['onCoralContainer/coralContainer', mode.tokens.onCoralContainer, mode.tokens.coralContainer],
     ['onAmberContainer/amberContainer', mode.tokens.onAmberContainer, mode.tokens.amberContainer],
+    ['onBlueContainer/blueContainer', mode.tokens.onBlueContainer, mode.tokens.blueContainer],
   ];
   for (const [name, foreground, background] of pairs) {
     assert.ok(contrast(foreground, background) >= 4.5, `${mode.id}: ${name} debe alcanzar contraste 4.5:1.`);
   }
 }
+
+for (const mode of surfaceSandbox.__surfaceModes) {
+  for (const token of ['violet', 'mint', 'amber', 'coral', 'blue', 'danger']) {
+    assert.ok(mode.tokens[token], `${mode.id}: debe declarar la familia semÃ¡ntica ${token}.`);
+  }
+}
+
+const fonts = read('src/hooks/useFonts.js');
+assert.match(fonts, /Manrope-SemiBold\.ttf'[\s\S]*weight: 600/, 'El peso 600 debe usar la cara SemiBold real y no sÃ­ntesis de Android.');
+assert.match(theme, /body: \{[^\n]*fontWeight: '400'/, 'El cuerpo debe usar Regular para diferenciarse del énfasis editorial.');
+assert.match(theme, /bodyStrong: \{[^\n]*fontWeight: '600'/, 'El cuerpo destacado debe usar SemiBold real.');
+assert.match(primitives, /info: \{ backgroundColor: colors\.blueSoft, color: colors\.blue \}/, 'Los estados informativos deben usar azul semántico y no el acento personal.');
 
 // NVP-02: shared visual and accessibility behavior.
 assert.match(primitives, /function LoadingState\(/, 'Debe existir un estado de carga compartido.');

@@ -8,7 +8,7 @@ import * as Font from 'expo-font';
  * ejecución desde Internet), cumpliendo el requisito de "no cargar fuentes desde
  * Internet en tiempo de ejecución".
  *
- * Solo se incluyen los pesos usados por los tokens tipográficos: 400, 500 y 700.
+ * Solo se incluyen los pesos usados por los tokens tipográficos: 400, 500, 600 y 700.
  * Se cargan como una familia para que `fontWeight` seleccione la cara correcta.
  */
 const MANROPE_FONTS = [
@@ -17,6 +17,7 @@ const MANROPE_FONTS = [
     fontDefinitions: [
       { path: require('../../assets/fonts/Manrope-Regular.ttf'), weight: 400 },
       { path: require('../../assets/fonts/Manrope-Medium.ttf'), weight: 500 },
+      { path: require('../../assets/fonts/Manrope-SemiBold.ttf'), weight: 600 },
       { path: require('../../assets/fonts/Manrope-Bold.ttf'), weight: 700 },
     ],
   },

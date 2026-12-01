@@ -51,6 +51,10 @@ export default function RoutinesScreen({ navigation, route }) {
   const handledCreateRequest = useRef(null);
   const pendingNavigationActionRef = useRef(null);
   const today = todayKey();
+  const completedToday = useMemo(
+    () => routines.filter((item) => item.completedDates.includes(today)).length,
+    [routines, today],
+  );
   const selectedRoutine = useMemo(() => routines.find((item) => item.id === removeId), [routines, removeId]);
   const formDirty = Boolean(form && JSON.stringify(form) !== JSON.stringify(formInitial));
 
@@ -238,6 +242,17 @@ export default function RoutinesScreen({ navigation, route }) {
     <>
       <Screen title="Mi rutina" subtitle="Hábitos personales, sin mezclar tu horario de clases." headerRight={null}>
         <Text style={[typography.small, styles.intro]}>Organiza hábitos recurrentes y marca el progreso de cada día.</Text>
+        {routines.length ? (
+          <View style={styles.progressSummary} accessible accessibilityLabel={`${completedToday} de ${routines.length} rutinas completadas hoy`}>
+            <View style={styles.progressCopy}>
+              <Text style={typography.overline}>PROGRESO DE HOY</Text>
+              <Text style={typography.title}>{completedToday} de {routines.length} completadas</Text>
+            </View>
+            <View style={styles.progressTrack}>
+              <View style={[styles.progressFill, { width: `${Math.round((completedToday / routines.length) * 100)}%` }]} />
+            </View>
+          </View>
+        ) : null}
         {notice ? <Text accessibilityRole="alert" style={[typography.small, styles.notice]}>{notice}</Text> : null}
         {routinesRecoveryError ? <Card accent={colors.warning} style={styles.warning}>
           <Text style={typography.bodyStrong}>No se pudieron leer las rutinas guardadas</Text>
@@ -403,6 +418,10 @@ export default function RoutinesScreen({ navigation, route }) {
 }
 
 const styles = themedStyles({
+  progressSummary: { gap: spacing.sm, padding: spacing.lg, borderRadius: radius.xl, backgroundColor: colors.mintSoft, borderWidth: 1, borderColor: colors.mint },
+  progressCopy: { gap: 2 },
+  progressTrack: { height: 8, overflow: 'hidden', borderRadius: radius.pill, backgroundColor: colors.surfacePlus },
+  progressFill: { height: '100%', borderRadius: radius.pill, backgroundColor: colors.mint },
   intro: { marginBottom: spacing.sm },
   notice: { color: colors.accent, marginVertical: spacing.xs },
   editor: { gap: spacing.md },

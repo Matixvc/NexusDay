@@ -184,11 +184,11 @@ export const AnytimeSection = memo(function AnytimeSection({ items = [], pending
 });
 
 const styles = themedStyles({
-  section: { gap: spacing.md },
+  section: { gap: spacing.md, paddingTop: spacing.xs },
   sectionKicker: { color: colors.accent, letterSpacing: 1.1 },
   nowSection: { gap: spacing.md },
   nowHeader: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md },
-  nowSurface: { minHeight: 112, borderRadius: radius.xl, backgroundColor: colors.elevated, borderWidth: 1, borderColor: colors.border, overflow: 'hidden', shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
+  nowSurface: { minHeight: 112, borderRadius: radius.xl, backgroundColor: colors.editorialSurface, borderWidth: 1, borderColor: colors.violet, overflow: 'hidden', shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
   nowSurfaceNex: { shadowOpacity: 0, shadowRadius: 0, elevation: 0 },
   nowSurfaceActive: { borderColor: colors.mint },
   nowArtwork: { width: '100%', height: 56, backgroundColor: colors.surfaceAlt },
@@ -205,7 +205,7 @@ const styles = themedStyles({
   concurrentRow: { minHeight: 52, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm },
   timeline: { borderRadius: radius.lg, backgroundColor: colors.elevated, paddingHorizontal: spacing.md, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
   timelineRow: { minHeight: 68, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.sm },
-  timelineRowNext: { marginHorizontal: -spacing.sm, paddingHorizontal: spacing.sm, backgroundColor: colors.violetSoft, borderRadius: radius.md },
+  timelineRowNext: { marginHorizontal: -spacing.sm, paddingHorizontal: spacing.sm, backgroundColor: colors.blueSoft, borderRadius: radius.md },
   timelineDivider: { borderTopWidth: 1, borderTopColor: colors.border },
   timelineTime: { width: 66, flexShrink: 0, gap: 1 },
   timelineTimeText: { color: colors.accent },

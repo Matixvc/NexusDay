@@ -836,11 +836,11 @@ const styles = themedStyles({
   filterBar: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, padding: spacing.xs, borderRadius: radius.lg, backgroundColor: colors.surfaceAlt, borderWidth: 1, borderColor: colors.border },
   filters: { flex: 1, minWidth: 0 },
   filterContent: { gap: spacing.xs, paddingRight: spacing.sm },
-  calendarCard: { paddingVertical: spacing.sm, marginBottom: 0 },
+  calendarCard: { paddingVertical: spacing.sm, marginBottom: 0, backgroundColor: colors.editorialSurface, borderColor: colors.violet },
   calendarCardCompact: { marginHorizontal: -spacing.md, paddingHorizontal: 0, borderRadius: radius.lg },
   calendarTouchArea: { gap: spacing.xs },
   monthFocus: { minHeight: 68, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.xs, borderRadius: radius.lg, backgroundColor: colors.editorialSurface, borderWidth: 1, borderColor: colors.borderStrong },
-  selectedDateSummary: { borderColor: colors.violet },
+  selectedDateSummary: { borderColor: colors.violet, backgroundColor: colors.violetSoft },
   monthFocusCopy: { flex: 1, minWidth: 0, gap: spacing.xs },
   monthFocusKicker: { ...typography.overline, color: colors.accent, letterSpacing: 1 },
   monthFocusDate: { ...typography.h2, color: colors.text, textTransform: 'capitalize' },
@@ -862,7 +862,7 @@ const styles = themedStyles({
 
   // Línea de tiempo del día.
   timeline: { gap: 0 },
-  agendaHeading: { minHeight: 64, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md },
+  agendaHeading: { minHeight: 64, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md, paddingHorizontal: spacing.md, borderRadius: radius.lg, backgroundColor: colors.blueSoft },
   agendaHeadingCopy: { flex: 1, minWidth: 180, gap: spacing.xs },
   timelinePressable: { minHeight: 72, justifyContent: 'center' },
   timelineRow: { flexDirection: 'row', gap: spacing.md, alignItems: 'stretch', paddingTop: spacing.sm },

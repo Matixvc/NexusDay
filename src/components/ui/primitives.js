@@ -259,7 +259,7 @@ function Stat({ value, label, accent, style }) {
 function Notice({ text, tone = 'info' }) {
   if (!text) return null;
   const tones = {
-    info: { backgroundColor: colors.accentSoft, color: colors.accent },
+    info: { backgroundColor: colors.blueSoft, color: colors.blue },
     danger: { backgroundColor: colors.dangerSoft, color: colors.danger },
     warning: { backgroundColor: colors.warningSoft, color: colors.warning },
     success: { backgroundColor: colors.mintSoft, color: colors.mint },
@@ -284,7 +284,7 @@ function LoadingState({ label = 'Cargando…', compact = false }) {
       accessibilityLabel={label}
       accessibilityLiveRegion="polite"
     >
-      <ActivityIndicator size="small" color={colors.violet} />
+      <ActivityIndicator size="small" color={colors.blue} />
       <Text style={styles.loadingLabel} maxFontSizeMultiplier={2}>{label}</Text>
     </View>
   );

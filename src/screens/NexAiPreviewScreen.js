@@ -59,7 +59,7 @@ function VisionItem({ icon, color, title, body }) {
 }
 
 const styles = themedStyles({
-  hero: { gap: spacing.lg, paddingBottom: spacing.xl, borderBottomWidth: 1, borderBottomColor: colors.border },
+  hero: { gap: spacing.lg, padding: spacing.lg, borderRadius: radius.xl, backgroundColor: colors.violetSoft, borderWidth: 1, borderColor: colors.violet },
   artFrame: { width: '100%', maxWidth: 360, aspectRatio: 1.35, alignSelf: 'center', borderRadius: radius.xl, overflow: 'hidden', backgroundColor: '#111315' },
   art: { width: '100%', height: '100%' },
   heroCopy: { alignItems: 'flex-start', gap: spacing.sm },

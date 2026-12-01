@@ -3,7 +3,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { AccessibilityInfo, AppState, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Constants from 'expo-constants';
-import { themedStyles, colors, layout, spacing, typography } from '../theme/theme';
+import { themedStyles, colors, layout, radius, spacing, typography } from '../theme/theme';
 import { useAppData } from '../context/AppDataContext';
 import {
   Card,
@@ -159,13 +159,16 @@ export default function HomeScreen({ navigation }) {
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        <AppHeader
-          title={greeting}
-          subtitle={data.dateLabel}
-          variant="large"
-          headerRight={<HeaderIconButton icon="settings" label="Abrir Ajustes" onPress={goToSettings} />}
-        />
-        {searching ? null : <Text style={[typography.overline, styles.eyebrow]}>DÍA A DÍA</Text>}
+        <View style={styles.editorialHeader}>
+          {searching ? null : <Text style={[typography.overline, styles.eyebrow]}>DÍA A DÍA</Text>}
+          <AppHeader
+            title={greeting}
+            subtitle={data.dateLabel}
+            variant="large"
+            headerRight={<HeaderIconButton icon="settings" label="Abrir Ajustes" onPress={goToSettings} />}
+          />
+          <View pointerEvents="none" style={styles.editorialAccent} />
+        </View>
 
         <SearchField
           value={query}
@@ -255,12 +258,14 @@ const styles = themedStyles({
     paddingBottom: spacing.xxxl,
     gap: spacing.lg,
   },
-  eyebrow: { color: colors.accent, letterSpacing: 1.2, marginTop: -spacing.sm },
+  editorialHeader: { position: 'relative', marginHorizontal: -spacing.sm, paddingHorizontal: spacing.sm, paddingTop: spacing.md, paddingBottom: spacing.sm, borderRadius: radius.xl, backgroundColor: colors.violetSoft, overflow: 'hidden' },
+  editorialAccent: { position: 'absolute', width: 96, height: 96, borderRadius: radius.pill, right: -44, bottom: -58, borderWidth: 18, borderColor: colors.violetContainer, opacity: 0.72 },
+  eyebrow: { color: colors.violet, letterSpacing: 1.2, marginBottom: -spacing.sm },
   routineFeedback: { color: colors.textSecondary, paddingHorizontal: spacing.xs },
   bannerText: { marginTop: 4, lineHeight: 18 },
   bannerActions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm, marginTop: spacing.md },
   bannerButton: { flex: 0, alignSelf: 'flex-start', paddingHorizontal: spacing.xl },
-  organizeCard: { paddingVertical: spacing.lg },
+  organizeCard: { paddingVertical: spacing.lg, backgroundColor: colors.blueSoft, borderColor: colors.blue },
   organizeTitle: { color: colors.text },
   organizeHint: { marginTop: spacing.xs, maxWidth: 360 },
   organizeActions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.md },
