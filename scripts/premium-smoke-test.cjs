@@ -104,11 +104,13 @@ const dayStyles = theme.match(/'stylesheet\.day\.basic':\s*\{([\s\S]*?)\n  \},/)
 const headerStyles = theme.match(/'stylesheet\.calendar\.header':\s*\{([\s\S]*?)\n  \},/)?.[1] || '';
 assert.ok(!/^\s*text\s*:/m.test(dayStyles), 'El tamaño de día debe heredarse de textDayFontSize y no quedar reemplazado por un estilo incompleto.');
 assert.ok(!/^\s*month\s*:/m.test(headerStyles), 'El espaciado del encabezado no debe usar una clave ignorada por react-native-calendars.');
-assert.match(onboarding, /nex-orb-curious\.jpg/, 'El onboarding debe cargar una ilustración Nex original local.');
+for (const asset of ['NEX_saludando_01.png', 'NEX_celebrando_04.png']) {
+  assert.ok(onboarding.includes(asset), `El tutorial debe integrar el personaje oficial ${asset}.`);
+}
 for (const key of ['welcome', 'day', 'notes', 'calendar', 'personalize']) {
   assert.match(tutorialGuide, new RegExp(`key: '${key}'`), `El tutorial debe incluir el paso de ${key}.`);
 }
-for (const asset of ['tutorial-day.jpg', 'tutorial-notes.jpg', 'tutorial-calendar.jpg', 'tutorial-themes.jpg']) {
+for (const asset of ['tutorial-day.jpg', 'tutorial-notes.jpg', 'tutorial-calendar.jpg']) {
   assert.ok(onboarding.includes(asset), `El tutorial debe integrar el recurso local ${asset}.`);
 }
 assert.doesNotMatch(onboarding, /setUserName|TextInput/, 'El tutorial no debe modificar el nombre ni otras preferencias.');

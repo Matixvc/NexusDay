@@ -14,6 +14,10 @@ assert.match(onboarding, /useWindowDimensions/);
 assert.match(onboarding, /compactWidth/);
 assert.match(onboarding, /accessibilityRole="progressbar"/);
 assert.match(onboarding, /animated: !reduceMotion/);
+assert.match(onboarding, /NEX_saludando_01\.png/);
+assert.match(onboarding, /NEX_celebrando_04\.png/);
+assert.match(onboarding, /accessible=\{!item\.decorative\}/, 'Decorative Nex character art must stay out of TalkBack.');
+assert.match(onboarding, /resizeMode=\{item\.decorative \? 'contain' : 'cover'\}/, 'Character poses must preserve their proportions.');
 assert.match(onboarding, /label=\{last \? \(firstRun \? 'Finalizar'/, 'The final action must be explicit.');
 assert.doesNotMatch(onboarding, /AsyncStorage|saveValue|createRoutine|addNote|updateSettings/);
 

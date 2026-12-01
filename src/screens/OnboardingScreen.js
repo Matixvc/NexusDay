@@ -10,13 +10,13 @@ import { TUTORIAL_STEPS, tutorialStepIndex } from '../services/tutorialGuide';
 
 const APP_NAME = Constants.expoConfig?.name || 'NexusDay';
 const TUTORIAL_ART = {
-  welcome: require('../../assets/nex/u11/ai/nex-orb-curious.jpg'),
-  day: require('../../assets/nex/u11/tutorial/tutorial-day.jpg'),
-  notes: require('../../assets/nex/u11/tutorial/tutorial-notes.jpg'),
-  calendar: require('../../assets/nex/u11/tutorial/tutorial-calendar.jpg'),
-  themes: require('../../assets/nex/u11/tutorial/tutorial-themes.jpg'),
+  welcome: { source: require('../../assets/nex/character/NEX_saludando_01.png'), decorative: true },
+  day: { source: require('../../assets/nex/u11/tutorial/tutorial-day.jpg') },
+  notes: { source: require('../../assets/nex/u11/tutorial/tutorial-notes.jpg') },
+  calendar: { source: require('../../assets/nex/u11/tutorial/tutorial-calendar.jpg') },
+  themes: { source: require('../../assets/nex/character/NEX_celebrando_04.png'), decorative: true },
 };
-const SLIDES = TUTORIAL_STEPS.map((step) => ({ ...step, image: TUTORIAL_ART[step.imageKey] }));
+const SLIDES = TUTORIAL_STEPS.map((step) => ({ ...step, ...TUTORIAL_ART[step.imageKey] }));
 
 /** Five local-only visual lessons. Demos own ephemeral state and never touch AppData. */
 export default function OnboardingScreen({ firstRun = true, onFinish }) {
@@ -96,12 +96,12 @@ export default function OnboardingScreen({ firstRun = true, onFinish }) {
                 showsVerticalScrollIndicator={false}
                 bounces={false}
               >
-                <View style={[styles.artFrame, compactWidth ? styles.artFrameCompact : null, { height: artHeight }]}>
+                <View style={[styles.artFrame, item.decorative ? styles.characterFrame : null, compactWidth ? styles.artFrameCompact : null, { height: artHeight }]}>
                   <Image
-                    source={item.image}
+                    source={item.source}
                     style={styles.art}
-                    resizeMode="cover"
-                    accessible
+                    resizeMode={item.decorative ? 'contain' : 'cover'}
+                    accessible={!item.decorative}
                     accessibilityRole="image"
                     accessibilityLabel={item.imageAlt}
                   />
@@ -175,6 +175,7 @@ const styles = themedStyles({
   artFrame: { position: 'relative', overflow: 'hidden', borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.elevated },
   artFrameCompact: { borderRadius: radius.lg },
   art: { width: '100%', height: '100%' },
+  characterFrame: { backgroundColor: colors.surfacePlus },
   artBadge: { position: 'absolute', left: spacing.md, bottom: spacing.md, minHeight: 32, justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: radius.pill, backgroundColor: `${colors.background}e8`, borderWidth: 1, borderColor: colors.border },
   artBadgeText: { ...typography.overline, color: colors.accent },
   copy: { gap: spacing.xs },
