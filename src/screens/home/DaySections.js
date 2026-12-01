@@ -25,6 +25,57 @@ function ActivityIdentity({ item, compact = false }) {
   );
 }
 
+export const DayAtAGlance = memo(function DayAtAGlance({ current, next, routines = [] }) {
+  const completedRoutines = routines.filter((item) => item.kind === 'routine' && item.completed).length;
+  const routineCount = routines.filter((item) => item.kind === 'routine').length;
+  const items = [
+    {
+      id: 'current',
+      label: 'Ahora',
+      value: current?.title || 'Sin actividad',
+      icon: current ? 'clock' : 'checkCircle',
+      tone: current ? colors.mint : colors.violet,
+      surface: current ? colors.mintSoft : colors.violetSoft,
+    },
+    {
+      id: 'next',
+      label: 'Después',
+      value: next?.title || 'Agenda despejada',
+      icon: 'calendar',
+      tone: colors.blue,
+      surface: colors.blueSoft,
+    },
+    {
+      id: 'routines',
+      label: 'Rutinas',
+      value: routineCount ? `${completedRoutines} de ${routineCount}` : 'Sin pendientes',
+      icon: 'checkCircle',
+      tone: routineCount && completedRoutines < routineCount ? colors.amber : colors.mint,
+      surface: routineCount && completedRoutines < routineCount ? colors.warningSoft : colors.mintSoft,
+    },
+  ];
+
+  return (
+    <View
+      style={styles.glance}
+      accessible
+      accessibilityLabel={items.map((item) => `${item.label}: ${item.value}`).join('. ')}
+    >
+      {items.map((item) => (
+        <View key={item.id} style={styles.glanceItem}>
+          <View style={[styles.glanceIcon, { backgroundColor: item.surface }]}>
+            <Icon name={item.icon} size={16} color={item.tone} />
+          </View>
+          <View style={styles.glanceCopy}>
+            <Text style={styles.glanceLabel}>{item.label}</Text>
+            <Text style={styles.glanceValue}>{item.value}</Text>
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+});
+
 export const CurrentActivitySection = memo(function CurrentActivitySection({ current, concurrent = [], dayState, weekdayLabel, todayCommitments, artwork, onOpenSchedule }) {
   const isNex = currentSurface().id === 'nex';
   const emptyCopy = {
@@ -184,6 +235,12 @@ export const AnytimeSection = memo(function AnytimeSection({ items = [], pending
 });
 
 const styles = themedStyles({
+  glance: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, padding: spacing.sm, borderRadius: radius.xl, backgroundColor: colors.surfaceAlt, borderWidth: 1, borderColor: colors.border },
+  glanceItem: { flex: 1, minWidth: 112, minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: radius.lg, backgroundColor: colors.elevated },
+  glanceIcon: { width: 34, height: 34, flexShrink: 0, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
+  glanceCopy: { flex: 1, minWidth: 0, gap: 1 },
+  glanceLabel: { ...typography.overline, color: colors.textMuted },
+  glanceValue: { ...typography.label, color: colors.text },
   section: { gap: spacing.md, paddingTop: spacing.xs },
   sectionKicker: { color: colors.accent, letterSpacing: 1.1 },
   nowSection: { gap: spacing.md },

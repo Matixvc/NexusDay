@@ -1,12 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
-import { KEYS, loadJSON, mutateLockedCollection, withCollectionLock, loadValue, persistRestoreSnapshot, saveValue } from '../services/storage';
+import { KEYS, loadJSON, mutateLockedCollection, withCollectionLock, loadValue, loadValueResult, persistRestoreSnapshot, saveValue } from '../services/storage';
 import { completeBackupCollections, validateBackup } from '../services/backupRestore';
 import { usePersistentCollection } from '../hooks/usePersistentCollection';
 import { useRoutineCollection } from '../hooks/useRoutineCollection';
 import { DEFAULT_TAB_CONFIG, normalizeTabConfig } from '../services/tabs';
 import * as Notif from '../services/notifications';
 import { resyncReminders } from '../services/reminders';
+import { createPreferenceCoordinator } from '../services/preferences';
 
 const AppDataContext = createContext(null);
 
@@ -43,6 +44,42 @@ export function AppDataProvider({ children }) {
   const [tutorial, setTutorial] = useState(UNSEEN_TUTORIAL);
   const [userName, setUserNameState] = useState('');
   const [tabConfig, setTabConfigState] = useState(DEFAULT_TAB_CONFIG);
+  const [preferenceStatus, setPreferenceStatus] = useState({
+    settings: { pending: 0, error: null },
+    userName: { pending: 0, error: null },
+    tabConfig: { pending: 0, error: null },
+    readError: null,
+  });
+  const [preferenceCoordinators] = useState(() => {
+    const status = (name) => (snapshot) => setPreferenceStatus((current) => ({
+      ...current,
+      [name]: { pending: snapshot.pending, error: snapshot.error },
+    }));
+    const settingsCoordinator = createPreferenceCoordinator({
+      initialValue: DEFAULT_SETTINGS,
+      persist: (value) => saveValue(KEYS.settings, value),
+      publish: setSettings,
+    });
+    const userNameCoordinator = createPreferenceCoordinator({
+      initialValue: '',
+      persist: (value) => saveValue(KEYS.userName, value),
+      publish: setUserNameState,
+    });
+    const tabConfigCoordinator = createPreferenceCoordinator({
+      initialValue: DEFAULT_TAB_CONFIG,
+      persist: (value) => saveValue(KEYS.tabConfig, value),
+      publish: setTabConfigState,
+    });
+    const coordinators = { settings: settingsCoordinator, userName: userNameCoordinator, tabConfig: tabConfigCoordinator };
+    settingsCoordinator.subscribe(status('settings'));
+    userNameCoordinator.subscribe(status('userName'));
+    tabConfigCoordinator.subscribe(status('tabConfig'));
+    return coordinators;
+  });
+
+  useEffect(() => () => {
+    Object.values(preferenceCoordinators).forEach((coordinator) => coordinator.dispose());
+  }, [preferenceCoordinators]);
 
   useEffect(() => {
     let alive = true;
@@ -60,53 +97,60 @@ export function AppDataProvider({ children }) {
   useEffect(() => {
     let alive = true;
     (async () => {
-      const [stored, savedName, storedTabs] = await Promise.all([
-        loadValue(KEYS.settings, DEFAULT_SETTINGS),
-        loadValue(KEYS.userName, ''),
-        loadValue(KEYS.tabConfig, null),
+      const [storedResult, savedNameResult, storedTabsResult] = await Promise.all([
+        loadValueResult(KEYS.settings, DEFAULT_SETTINGS),
+        loadValueResult(KEYS.userName, ''),
+        loadValueResult(KEYS.tabConfig, null),
       ]);
       if (!alive) return;
 
+      const stored = storedResult.value;
+      const savedName = savedNameResult.value;
+      const storedTabs = storedTabsResult.value;
+      const readFailed = [storedResult, savedNameResult, storedTabsResult].some((result) => !result.ok);
+      setPreferenceStatus((current) => ({ ...current, readError: readFailed ? 'storage-read-failed' : null }));
+
       const next = stored && typeof stored === 'object' ? { ...DEFAULT_SETTINGS, ...stored } : DEFAULT_SETTINGS;
       setSettings(next);
+      preferenceCoordinators.settings.replace(next);
       setSettingsLoaded(true);
 
       // v1.0 stored the name inside the settings blob; adopt it once as the canonical one.
       const name = String(savedName || '').trim() || String(next.displayName || '').trim();
       if (name) {
         setUserNameState(name);
-        if (!savedName) saveValue(KEYS.userName, name);
+        preferenceCoordinators.userName.replace(name);
+        if (!savedName) void preferenceCoordinators.userName.update(name);
       }
 
-      if (storedTabs) setTabConfigState(normalizeTabConfig(storedTabs));
+      if (storedTabs) {
+        const normalizedTabs = normalizeTabConfig(storedTabs);
+        setTabConfigState(normalizedTabs);
+        preferenceCoordinators.tabConfig.replace(normalizedTabs);
+      }
     })().catch(() => undefined);
     return () => {
       alive = false;
     };
-  }, []);
+  }, [preferenceCoordinators]);
 
   const updateSettings = useCallback((patch) => {
-    setSettings((prev) => {
-      const next = { ...prev, ...patch };
-      saveValue(KEYS.settings, next);
-      return next;
-    });
-  }, []);
+    return preferenceCoordinators.settings.update((current) => ({ ...current, ...patch }));
+  }, [preferenceCoordinators]);
 
   /** Preferred name for the dashboard greeting (also written by the first-run tutorial). */
   const setUserName = useCallback((value) => {
     const next = String(value ?? '').trim();
-    setUserNameState(next);
-    saveValue(KEYS.userName, next);
-  }, []);
+    return preferenceCoordinators.userName.update(next);
+  }, [preferenceCoordinators]);
 
   /** Tab order and visibility (Ajustes › Personalizar Navegación). */
   const setTabConfig = useCallback((next) => {
     const normalized = normalizeTabConfig(next);
-    setTabConfigState(normalized);
-    saveValue(KEYS.tabConfig, normalized);
-    return normalized;
-  }, []);
+    return preferenceCoordinators.tabConfig.update(normalized);
+  }, [preferenceCoordinators]);
+
+  const retryPreference = useCallback((name) => preferenceCoordinators[name]?.retry(), [preferenceCoordinators]);
 
   const refreshPermission = useCallback(async () => {
     const status = await Notif.getPermissionStatus();
@@ -237,6 +281,9 @@ export function AppDataProvider({ children }) {
       if (nextSettings) setSettings(nextSettings);
       if (nextUserName !== null) setUserNameState(nextUserName);
       if (nextTabConfig) setTabConfigState(nextTabConfig);
+      if (nextSettings) preferenceCoordinators.settings.replace(nextSettings);
+      if (nextUserName !== null) preferenceCoordinators.userName.replace(nextUserName);
+      if (nextTabConfig) preferenceCoordinators.tabConfig.replace(nextTabConfig);
 
       // `resyncReminders` se ejecuta sobre los datos reales restaurados. Un fallo aquí no
       // revierte la restauración de datos.
@@ -299,13 +346,15 @@ export function AppDataProvider({ children }) {
         return { dataRestored: true, notificationsRecreated: false };
       }
     })),
-    [activities, events, birthdays, notes, habits, expenses, settings, routines],
+    [activities, events, birthdays, notes, habits, expenses, settings, routines, preferenceCoordinators],
   );
 
   // The guide only changes its own completion flag.
   const finishTutorial = useCallback(async () => {
-    await saveValue(KEYS.onboarding, true);
+    const saved = await saveValue(KEYS.onboarding, true);
+    if (!saved) return { ok: false, error: 'storage-write-failed' };
     setTutorial({ completed: true, replay: false });
+    return { ok: true };
   }, []);
 
   /** Ajustes › "Ver el tutorial otra vez": show the slides again, keeping the data. */
@@ -420,6 +469,8 @@ export function AppDataProvider({ children }) {
       settings,
       settingsLoaded,
       updateSettings,
+      preferenceStatus,
+      retryPreference,
       clearAllData,
       restoreBackup,
 
@@ -441,6 +492,8 @@ export function AppDataProvider({ children }) {
       settings,
       settingsLoaded,
       updateSettings,
+      preferenceStatus,
+      retryPreference,
       clearAllData,
       restoreBackup,
       tutorial,

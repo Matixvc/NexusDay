@@ -3,7 +3,9 @@ import { AppState, Platform } from 'react-native';
 import { useAppData } from '../context/AppDataContext';
 import { buildScheduleWidgetSnapshot } from '../services/scheduleWidgetSnapshot';
 import { buildDayWidgetSnapshot } from '../services/dayWidgetSnapshot';
-import { buildCalendarWidgetSnapshot } from '../services/calendarWidgetSnapshot';
+import { buildDayAgendaWidgetSnapshot, buildNextClassWidgetSnapshot, buildRoutinesWidgetSnapshot } from '../services/widgetSnapshots';
+import { buildNotesWidgetSnapshot, buildQuickNoteSnapshot, buildStickyNoteSnapshot } from '../services/widgetNotesSnapshots';
+import { buildCalendarWidgetWindow } from '../services/widgetCalendarMonth';
 
 let publishing = false;
 const publishedSignatures = new Map();
@@ -25,29 +27,45 @@ function publishIfChanged(name, widget, snapshot) {
   return published;
 }
 
-export function publish(activities, routines, events, birthdays, showDetails, widgetModules) {
+export function publish(activities, routines, events, birthdays, notesOrShowDetails = [], showDetailsOrModules = false, widgetModules) {
+  const legacyCall = typeof notesOrShowDetails === 'boolean';
+  const notes = legacyCall ? [] : notesOrShowDetails;
+  const showDetails = legacyCall ? notesOrShowDetails : showDetailsOrModules;
+  if (legacyCall) widgetModules = showDetailsOrModules;
   if (publishing) return false;
   publishing = true;
   try {
     const scheduleWidget = widgetModules?.scheduleWidget || require('../widgets/ScheduleWidget').scheduleWidget;
     const dayWidget = widgetModules?.dayWidget || require('../widgets/DayWidget').dayWidget;
     const calendarWidget = widgetModules?.calendarWidget || require('../widgets/CalendarWidget').calendarWidget;
+    const routinesWidget = widgetModules?.routinesWidget || require('../widgets/RoutinesWidget').routinesWidget;
+    const nextClassWidget = widgetModules?.nextClassWidget || require('../widgets/NextClassWidget').nextClassWidget;
+    const quickNoteWidget = widgetModules?.quickNoteWidget || require('../widgets/QuickNoteWidget').quickNoteWidget;
+    const notesWidget = widgetModules?.notesWidget || require('../widgets/NotesWidget').notesWidget;
+    const stickyNoteWidget = widgetModules?.stickyNoteWidget || require('../widgets/StickyNoteWidget').stickyNoteWidget;
+    const daySnapshot = buildDayWidgetSnapshot({ activities, routines, events });
+    const dayAgenda = buildDayAgendaWidgetSnapshot({ activities, routines, events, showDetails });
     publishIfChanged('schedule', scheduleWidget, buildScheduleWidgetSnapshot({ activities, showDetails }));
-    publishIfChanged('day', dayWidget, buildDayWidgetSnapshot({ activities, routines, events }));
-    publishIfChanged('calendar', calendarWidget, buildCalendarWidgetSnapshot({ activities, events, birthdays }));
+    publishIfChanged('day', dayWidget, { ...daySnapshot, items: dayAgenda.items });
+    publishIfChanged('calendar', calendarWidget, buildCalendarWidgetWindow({ activities, events, birthdays }));
+    publishIfChanged('routines', routinesWidget, buildRoutinesWidgetSnapshot({ routines }));
+    publishIfChanged('next-class', nextClassWidget, buildNextClassWidgetSnapshot({ activities, showDetails }));
+    publishIfChanged('quick-note', quickNoteWidget, buildQuickNoteSnapshot());
+    publishIfChanged('notes', notesWidget, buildNotesWidgetSnapshot({ notes, pageSize: 2 }));
+    publishIfChanged('sticky-note', stickyNoteWidget, buildStickyNoteSnapshot({ notes, configuration: {} }));
   } finally { publishing = false; }
   return true;
 }
 
 export default function ScheduleWidgetSync() {
-  const { activities, routines, events, birthdays, settings, hydrated } = useAppData();
+  const { activities, routines, events, birthdays, notes, settings, hydrated } = useAppData();
 
   useEffect(() => {
     if (Platform.OS !== 'android' || !hydrated) return undefined;
     const showDetails = settings?.scheduleWidgetShowDetails === true;
     let dayTimer;
     let disposed = false;
-    const update = () => publish(activities, routines, events, birthdays, showDetails);
+    const update = () => publish(activities, routines, events, birthdays, notes, showDetails);
     const scheduleMidnightRefresh = () => {
       clearTimeout(dayTimer);
       const now = new Date();
@@ -75,7 +93,7 @@ export default function ScheduleWidgetSync() {
       clearTimeout(dayTimer);
       subscription.remove();
     };
-  }, [activities, routines, events, birthdays, hydrated, settings?.scheduleWidgetShowDetails]);
+  }, [activities, routines, events, birthdays, notes, hydrated, settings?.scheduleWidgetShowDetails]);
 
   return null;
 }

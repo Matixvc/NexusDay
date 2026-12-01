@@ -47,6 +47,7 @@
       "expo-asset",
       "expo-sharing",
       "expo-status-bar",
+      "./plugins/withNexusWidgetHeadlessActions",
       [
         "expo-widgets",
         {
@@ -93,6 +94,55 @@
                 "resizeMode": "both",
                 "initialLayout": "./src/widgets/CalendarWidget.js"
               }
+            },
+            {
+              "name": "RoutinesWidget",
+              "displayName": "Mis rutinas",
+              "description": "Progreso y rutinas de hoy.",
+              "ios": null,
+              "android": {
+                "minWidth": 140,
+                "minHeight": 140,
+                "targetCellWidth": 2,
+                "targetCellHeight": 2,
+                "resizeMode": "both",
+                "initialLayout": "./src/widgets/RoutinesWidget.js"
+              }
+            },
+            {
+              "name": "NextClassWidget",
+              "displayName": "Próxima clase",
+              "description": "Estado y suspensión de la clase de hoy.",
+              "ios": null,
+              "android": {
+                "minWidth": 180,
+                "minHeight": 140,
+                "targetCellWidth": 3,
+                "targetCellHeight": 2,
+                "resizeMode": "both",
+                "initialLayout": "./src/widgets/NextClassWidget.js"
+              }
+            },
+            {
+              "name": "QuickNoteWidget",
+              "displayName": "Nota instantánea",
+              "description": "Abre directamente una captura de nota segura.",
+              "ios": null,
+              "android": { "minWidth": 140, "minHeight": 70, "targetCellWidth": 2, "targetCellHeight": 1, "resizeMode": "both", "initialLayout": "./src/widgets/QuickNoteWidget.js" }
+            },
+            {
+              "name": "NotesWidget",
+              "displayName": "Mis notas",
+              "description": "Explora notas públicas sin exponer contenido privado.",
+              "ios": null,
+              "android": { "minWidth": 180, "minHeight": 140, "targetCellWidth": 3, "targetCellHeight": 2, "resizeMode": "both", "initialLayout": "./src/widgets/NotesWidget.js" }
+            },
+            {
+              "name": "StickyNoteWidget",
+              "displayName": "Nota adhesiva",
+              "description": "Una nota destacada con estilo Nex o clásico.",
+              "ios": null,
+              "android": { "minWidth": 140, "minHeight": 140, "targetCellWidth": 2, "targetCellHeight": 2, "resizeMode": "both", "initialLayout": "./src/widgets/StickyNoteWidget.js" }
             }
           ]
         }

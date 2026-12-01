@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<title>NexusDay · comparación de símbolos N</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 40px; color: #231b3d; background: #f4f1fa; font-family: Arial, sans-serif; }
+  h1 { margin: 0 0 8px; font-size: 30px; }
+  p { margin: 0 0 28px; color: #665d7c; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  article { padding: 22px; border: 1px solid #ded7eb; border-radius: 22px; background: white; }
+  h2 { margin: 0 0 18px; font-size: 18px; }
+  .sizes { display: flex; min-height: 116px; align-items: flex-end; gap: 14px; }
+  .sample { display: grid; justify-items: center; gap: 7px; color: #766d87; font-size: 11px; }
+  .sample img { display: block; }
+  .contexts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 20px; }
+  .context { min-height: 118px; display: grid; place-items: center; border-radius: 16px; }
+  .light { background: #f7f4ff; border: 1px solid #e3dcf2; }
+  .dark { background: #181329; }
+  .context img { width: 72px; height: 72px; }
+  footer { margin-top: 22px; padding: 16px 20px; border-radius: 16px; background: #eae3fb; color: #514273; }
+</style>
+<body>
+  <h1>NexusDay · direcciones de símbolo</h1>
+  <p>Comparación rasterizada desde los SVG originales · 01-12-2026</p>
+  <main class="grid">
+    <article><h2>01 · Geométrica</h2><div class="sizes" data-logo="nex-n-01-geometric.svg"></div><div class="contexts"><div class="context light"><img src="nex-n-01-geometric.svg"></div><div class="context dark"><img src="nex-n-01-geometric.svg"></div></div></article>
+    <article><h2>02 · Continuidad</h2><div class="sizes" data-logo="nex-n-02-continuity.svg"></div><div class="contexts"><div class="context light"><img src="nex-n-02-continuity.svg"></div><div class="context dark"><img src="nex-n-02-continuity.svg"></div></div></article>
+    <article><h2>03 · Espacial</h2><div class="sizes" data-logo="nex-n-03-spatial.svg"></div><div class="contexts"><div class="context light"><img src="nex-n-03-spatial.svg"></div><div class="context dark"><img src="nex-n-03-spatial.svg"></div></div></article>
+  </main>
+  <footer>Prueba de reducción y contexto. No sustituye launcher, adaptive icon ni splash.</footer>
+<script>
+  document.querySelectorAll('[data-logo]').forEach((row) => {
+    [16, 24, 48, 96].forEach((size) => {
+      const item = document.createElement('div'); item.className = 'sample';
+      item.innerHTML = `<img src="${row.dataset.logo}" width="${size}" height="${size}"><span>${size} px</span>`;
+      row.appendChild(item);
+    });
+  });
+</script>
+</body>
+</html>

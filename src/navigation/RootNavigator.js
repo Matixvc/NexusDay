@@ -37,7 +37,20 @@ export default function RootNavigator({ initialRouteName = HOME_TAB, initialPrim
   };
 
   return (
-    <NavigationContainer ref={navigationRef} theme={theme} onReady={openRestoredSecondaryRoute}>
+    <NavigationContainer
+      ref={navigationRef}
+      theme={theme}
+      linking={{
+        prefixes: ['nexusday://'],
+        config: {
+          screens: {
+            Principal: { screens: { Notas: { path: 'widget/:destination/:widgetValue' }, Agenda: 'widget/calendar/:action' } },
+            Ajustes: 'widget/widgets/:widgetType',
+          },
+        },
+      }}
+      onReady={openRestoredSecondaryRoute}
+    >
       <RouteChangeContext.Provider value={onRouteChange}>
         <Stack.Navigator
           initialRouteName={PRIMARY_NAVIGATOR_ROUTE}

@@ -19,7 +19,7 @@ import { AppHeader } from '../components/ui/AppHeader';
 import { useAccentTheme } from '../context/ThemeContext';
 import { createRoutineToggleGuard, eventDestination } from '../services/homeActions';
 import { success as successHaptic } from '../services/haptics';
-import { AnytimeSection, CurrentActivitySection, TimedAgendaSection } from './home/DaySections';
+import { AnytimeSection, CurrentActivitySection, DayAtAGlance, TimedAgendaSection } from './home/DaySections';
 
 /** Nombre configurado en app.json, para que los textos sigan un rename sin tocar código. */
 const APP_NAME = Constants.expoConfig?.name || 'NexusDay';
@@ -185,6 +185,11 @@ export default function HomeScreen({ navigation }) {
           />
         ) : (
           <>
+          <DayAtAGlance
+            current={data.currentActivity}
+            next={data.nextTimedItems[0]}
+            routines={data.anytimeItems}
+          />
           <CurrentActivitySection
             current={data.currentActivity}
             concurrent={data.concurrentActivities}

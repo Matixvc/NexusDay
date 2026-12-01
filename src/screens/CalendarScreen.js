@@ -179,6 +179,11 @@ export default function CalendarScreen({ navigation }) {
     () => buildDayAgenda({ dateKey: selected, events, activities, birthdays, filter }),
     [activities, birthdays, events, filter, selected],
   );
+  const dayBreakdown = useMemo(() => dayTimeline.reduce((counts, item) => {
+    const key = item.kind === 'birthday' ? 'birthdays' : item.kind === 'class' ? 'classes' : 'events';
+    counts[key] += 1;
+    return counts;
+  }, { events: 0, classes: 0, birthdays: 0 }), [dayTimeline]);
   const emptyAgenda = useMemo(() => calendarEmptyState(filter), [filter]);
 
   /**
@@ -463,7 +468,11 @@ export default function CalendarScreen({ navigation }) {
               <View style={styles.monthFocusCopy}>
                 <Text style={styles.monthFocusKicker}>FECHA SELECCIONADA</Text>
                 <Text style={styles.monthFocusDate} accessibilityLabel={formatDateLong(selected)}>{formatDateShort(selected)}</Text>
-                <Text style={typography.caption}>{dayTimeline.length} {dayTimeline.length === 1 ? 'elemento' : 'elementos'} en agenda</Text>
+                <View style={styles.dayBreakdown} accessible accessibilityLabel={`${dayBreakdown.events} eventos, ${dayBreakdown.classes} clases, ${dayBreakdown.birthdays} cumpleaños`}>
+                  <View style={styles.breakdownItem}><View style={[styles.breakdownDot, { backgroundColor: CALENDAR_KIND_COLORS.event }]} /><Text style={styles.breakdownLabel}>{dayBreakdown.events} eventos</Text></View>
+                  <View style={styles.breakdownItem}><View style={[styles.breakdownDot, { backgroundColor: CALENDAR_KIND_COLORS.class }]} /><Text style={styles.breakdownLabel}>{dayBreakdown.classes} clases</Text></View>
+                  <View style={styles.breakdownItem}><View style={[styles.breakdownDot, { backgroundColor: CALENDAR_KIND_COLORS.birthday }]} /><Text style={styles.breakdownLabel}>{dayBreakdown.birthdays} cumples</Text></View>
+                </View>
               </View>
               <Pill label={selected === today ? 'Hoy' : 'En foco'} tone={selected === today ? 'success' : 'accent'} />
             </View>
@@ -844,6 +853,10 @@ const styles = themedStyles({
   monthFocusCopy: { flex: 1, minWidth: 0, gap: spacing.xs },
   monthFocusKicker: { ...typography.overline, color: colors.accent, letterSpacing: 1 },
   monthFocusDate: { ...typography.h2, color: colors.text, textTransform: 'capitalize' },
+  dayBreakdown: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm },
+  breakdownItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  breakdownDot: { width: 7, height: 7, borderRadius: radius.pill },
+  breakdownLabel: { ...typography.caption, color: colors.textSecondary },
   monthToolbar: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.xs },
   monthButton: { width: 48, height: 48, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceAlt, borderWidth: 1, borderColor: colors.border },
   monthTitle: { flex: 1, textAlign: 'center', ...typography.h2, textTransform: 'capitalize' },

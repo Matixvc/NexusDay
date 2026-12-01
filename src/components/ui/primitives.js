@@ -487,6 +487,8 @@ const styles = themedStyles({
 
   stat: {
     flex: 1,
+    flexBasis: 104,
+    minWidth: 96,
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
     borderWidth: 0,

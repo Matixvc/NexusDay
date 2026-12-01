@@ -8,7 +8,8 @@ import {
   resolveHydratedSurfacePreference,
 } from '../theme/surfaces';
 import { applyTheme } from '../theme/theme';
-import { KEYS, loadValue, saveValue } from '../services/storage';
+import { KEYS, loadValueResult, saveValue } from '../services/storage';
+import { createPreferenceCoordinator } from '../services/preferences';
 
 const ThemeContext = createContext(null);
 
@@ -32,22 +33,52 @@ const ThemeContext = createContext(null);
 export function ThemeProvider({ children }) {
   const [ids, setIds] = useState({ accentId: DEFAULT_ACCENT_ID, surfaceId: DEFAULT_SURFACE_ID });
   const [revision, setRevision] = useState(0);
+  const [themeStatus, setThemeStatus] = useState({ pending: 0, error: null, readError: null });
   /** What is painted right now: `applyTheme` needs it before React re-renders. */
   const painted = useRef({ accentId: DEFAULT_ACCENT_ID, surfaceId: DEFAULT_SURFACE_ID });
   /** Set by the first user pick so hydration cannot step on a choice made while it was running. */
   const picked = useRef(false);
+  const [coordinator] = useState(() => {
+    let instance;
+    instance = createPreferenceCoordinator({
+      initialValue: { accentId: DEFAULT_ACCENT_ID, surfaceId: DEFAULT_SURFACE_ID },
+      persist: async (next) => {
+        const previous = instance.getSnapshot().confirmed;
+        const accentSaved = await saveValue(KEYS.accent, next.accentId);
+        const surfaceSaved = accentSaved && await saveValue(KEYS.surface, next.surfaceId);
+        if (accentSaved && surfaceSaved) return true;
+        // Best-effort compensation keeps the two historical keys on the last confirmed pair.
+        await saveValue(KEYS.accent, previous.accentId);
+        await saveValue(KEYS.surface, previous.surfaceId);
+        return false;
+      },
+      // Theme choices paint optimistically in `setTheme`; the coordinator only confirms storage.
+      publish: () => {},
+    });
+    instance.subscribe((snapshot) => setThemeStatus((current) => ({
+      ...current,
+      pending: snapshot.pending,
+      error: snapshot.error,
+    })));
+    return instance;
+  });
 
   useEffect(() => {
     let alive = true;
     (async () => {
-      const [accent, surface] = await Promise.all([
-        loadValue(KEYS.accent, DEFAULT_ACCENT_ID),
-        loadValue(KEYS.surface, DEFAULT_SURFACE_ID),
+      const [accentResult, surfaceResult] = await Promise.all([
+        loadValueResult(KEYS.accent, DEFAULT_ACCENT_ID),
+        loadValueResult(KEYS.surface, DEFAULT_SURFACE_ID),
       ]);
       // `picked` is the whole fix for "the first tap does nothing": restoring the stored pair
       // used to land *after* an early tap and paint the old theme over the new one, so the
       // second tap looked like the only one that worked.
       if (!alive || picked.current) return;
+      const accent = accentResult.value;
+      const surface = surfaceResult.value;
+      if (!accentResult.ok || !surfaceResult.ok) {
+        setThemeStatus((current) => ({ ...current, readError: 'storage-read-failed' }));
+      }
       const hydratedSurfaceId = await resolveHydratedSurfacePreference(surface, {
         persist: (surfaceId) => saveValue(KEYS.surface, surfaceId),
         canApply: () => alive && !picked.current,
@@ -57,6 +88,7 @@ export function ThemeProvider({ children }) {
         accentId: isAccentId(accent) ? accent : DEFAULT_ACCENT_ID,
         surfaceId: hydratedSurfaceId,
       };
+      coordinator.replace(wanted);
       // The default pair is already painted, and remounting the whole app to paint it again
       // would be the cost of a cold start with nothing stored.
       if (wanted.accentId === painted.current.accentId && wanted.surfaceId === painted.current.surfaceId) return;
@@ -66,22 +98,31 @@ export function ThemeProvider({ children }) {
     })();
     return () => {
       alive = false;
+      coordinator.dispose();
     };
-  }, []);
+  }, [coordinator]);
 
-  const setTheme = useCallback((patch) => {
+  const setTheme = useCallback(async (patch) => {
     const next = {
       accentId: isAccentId(patch.accentId) ? patch.accentId : painted.current.accentId,
       surfaceId: isSurfaceId(patch.surfaceId) ? normalizeSurfaceId(patch.surfaceId) : painted.current.surfaceId,
     };
-    if (next.accentId === painted.current.accentId && next.surfaceId === painted.current.surfaceId) return;
+    if (next.accentId === painted.current.accentId && next.surfaceId === painted.current.surfaceId) {
+      return { ok: true, value: next };
+    }
     picked.current = true;
     painted.current = applyTheme(next);
     setIds(painted.current);
     setRevision((value) => value + 1);
-    saveValue(KEYS.accent, painted.current.accentId);
-    saveValue(KEYS.surface, painted.current.surfaceId);
-  }, []);
+    const result = await coordinator.update(next);
+    if (!result.ok && coordinator.getSnapshot().pending === 0) {
+      const confirmed = coordinator.getSnapshot().confirmed;
+      painted.current = applyTheme(confirmed);
+      setIds(painted.current);
+      setRevision((value) => value + 1);
+    }
+    return result;
+  }, [coordinator]);
 
   const setAccentId = useCallback((accentId) => setTheme({ accentId }), [setTheme]);
   const setSurfaceId = useCallback((surfaceId) => setTheme({ surfaceId }), [setTheme]);
@@ -96,11 +137,12 @@ export function ThemeProvider({ children }) {
       isDark: surface.dark,
       statusBar: surface.statusBar,
       revision,
+      themeStatus,
       setTheme,
       setAccentId,
       setSurfaceId,
     }),
-    [ids.accentId, ids.surfaceId, surface, revision, setTheme, setAccentId, setSurfaceId],
+    [ids.accentId, ids.surfaceId, surface, revision, themeStatus, setTheme, setAccentId, setSurfaceId],
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;

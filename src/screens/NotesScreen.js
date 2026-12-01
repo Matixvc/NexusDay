@@ -72,7 +72,7 @@ const PRIVATE_NOTE_PLACEHOLDER = Object.freeze({
   updatedAt: null,
 });
 
-export default function NotesScreen({ navigation }) {
+export default function NotesScreen({ navigation, route }) {
   const { notes, addNote, updateNote, removeNote, settings } = useAppData();
   const { surfaceId } = useAccentTheme();
   // The global lock can be turned off in Ajustes; secure by default.
@@ -95,6 +95,7 @@ export default function NotesScreen({ navigation }) {
   const savingRef = useRef(false);
   const recorderRef = useRef(null);
   const handledFocusRequest = useRef(null);
+  const handledWidgetRequest = useRef(null);
 
   const trimmed = deferredQuery.trim().toLowerCase();
   // Set by the global search: the matched note opens straight in its editor.
@@ -122,6 +123,14 @@ export default function NotesScreen({ navigation }) {
     setConfirmDiscard(false);
     setSheet({ mode: 'create', dirty: false, values: { ...BLANK() } });
   }, []);
+
+  useEffect(() => {
+    if (route?.params?.destination !== 'notes' || route?.params?.widgetValue !== 'create') return;
+    const request = `${route.params.destination}:${route.params.widgetValue}`;
+    if (handledWidgetRequest.current === request) return;
+    handledWidgetRequest.current = request;
+    Promise.resolve().then(openCreate);
+  }, [openCreate, route?.params?.destination, route?.params?.widgetValue]);
 
   /** Rellena el editor con el modelo completo de la nota (texto o checklist, con sus tags). */
   const toSheetValues = (note) => ({
@@ -216,6 +225,17 @@ export default function NotesScreen({ navigation }) {
     ),
     [openEdit, runNoteAction],
   );
+
+  useEffect(() => {
+    if (route?.params?.destination !== 'note' || !route?.params?.widgetValue) return;
+    const request = `${route.params.destination}:${route.params.widgetValue}`;
+    if (handledWidgetRequest.current === request) return;
+    const note = notes.find((item) => item.id === route.params.widgetValue);
+    if (note) {
+      handledWidgetRequest.current = request;
+      Promise.resolve().then(() => openNote(note));
+    }
+  }, [notes, openNote, route?.params?.destination, route?.params?.widgetValue]);
 
   // The global search can ask for a specific note: open it in its editor as soon as the
   // list is hydrated. Taps and navigation params share the same guarded open path.
@@ -1057,6 +1077,16 @@ const NoteRow = memo(function NoteRow({ note, grid, onOpen, onTogglePin, onDelet
 
         {isChecklist && Array.isArray(displayNote.items) && displayNote.items.length ? (
           <View style={styles.checkList}>
+            <View
+              style={styles.checkProgress}
+              accessible
+              accessibilityLabel={`${summary.done} de ${summary.total} tareas completadas`}
+            >
+              <View style={styles.checkProgressTrack}>
+                <View style={[styles.checkProgressFill, { width: `${Math.round((summary.done / summary.total) * 100)}%` }]} />
+              </View>
+              <Text style={[typography.caption, styles.checkProgressLabel]}>{summary.done}/{summary.total}</Text>
+            </View>
             {(grid ? displayNote.items.slice(0, 3) : displayNote.items.slice(0, 5)).map((item) => (
               <CheckLine key={item.id} item={item} onPress={() => onToggleItem?.(note, item.id)} />
             ))}
@@ -1209,6 +1239,10 @@ const styles = themedStyles({
 
   // Checklist en la tarjeta.
   checkList: { gap: 2, marginTop: 2 },
+  checkProgress: { minHeight: 24, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.xs },
+  checkProgressTrack: { flex: 1, height: 5, overflow: 'hidden', borderRadius: radius.pill, backgroundColor: colors.progressTrack },
+  checkProgressFill: { height: '100%', borderRadius: radius.pill, backgroundColor: colors.mint },
+  checkProgressLabel: { minWidth: 32, color: colors.mint, fontWeight: '700', textAlign: 'right' },
   checkLine: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: 2 },
   checkEditToggle: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   checkBox: {

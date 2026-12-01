@@ -15,12 +15,18 @@ import { configureNotifications } from './src/services/notifications';
 import { themedStyles, colors, spacing, typography } from './src/theme/theme';
 import { useFonts } from './src/hooks/useFonts';
 import ScheduleWidgetSync from './src/components/ScheduleWidgetSync';
+import { BrandMark } from './src/components/ui/BrandMark';
 
 // Expo Widgets is intentionally unavailable in Expo Go. Loading it behind a guard preserves
 // the regular app preview while a native development build registers the Android provider.
 if (Platform.OS === 'android') {
   try {
     require('./src/widgets/ScheduleWidget');
+    require('./src/widgets/RoutinesWidget');
+    require('./src/widgets/NextClassWidget');
+    require('./src/widgets/QuickNoteWidget');
+    require('./src/widgets/NotesWidget');
+    require('./src/widgets/StickyNoteWidget');
   } catch {
     // The widget becomes available after installing a build that includes the config plugin.
   }
@@ -43,7 +49,7 @@ export default function App() {
     return (
       <SafeAreaProvider>
         <View style={styles.fontLoading}>
-          <Text style={styles.fontLoadingText}>{APP_NAME.slice(0, 1)}</Text>
+          <BrandMark size={64} />
         </View>
       </SafeAreaProvider>
     );
@@ -114,7 +120,7 @@ function AppShell() {
 function BootScreen({ message = 'Preparando tu d\u00eda\u2026' }) {
   return (
     <View style={styles.boot}>
-      <Text style={styles.bootMark}>{APP_NAME.slice(0, 1)}</Text>
+      <BrandMark size={72} />
       <Text style={styles.bootName}>{APP_NAME}</Text>
       <Text style={typography.caption}>{message}</Text>
     </View>
@@ -123,9 +129,7 @@ function BootScreen({ message = 'Preparando tu d\u00eda\u2026' }) {
 
 const styles = themedStyles({
   boot: { flex: 1, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center', gap: spacing.md },
-  bootMark: { fontSize: 40, fontWeight: '800', color: colors.accent },
   bootName: { ...typography.title, color: colors.text },
   fontLoading: { flex: 1, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center' },
-  fontLoadingText: { fontSize: 40, fontWeight: '800', color: colors.accent },
 });
 

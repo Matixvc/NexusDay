@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { AccessibilityInfo, Alert, AppState, Image, Keyboard, Linking, Modal, Pressable, Text, View } from 'react-native';
 import Constants from 'expo-constants';
 import { themedStyles, colors, radius, spacing, typography } from '../theme/theme';
@@ -50,6 +50,9 @@ import { BACKUP_COLLECTIONS, backupRequiresPrivateAuthorization, isPartialHistor
 import { ALARM_CHANNEL_ID, getExactAlarmPermission } from '../services/notifications';
 import { SETTINGS_SECTIONS, searchSettings } from '../services/settingsSearch';
 import { todayKey } from '../utils/dates';
+import { widgetRegistry } from '../services/widgetPersistence';
+import { WIDGET_TYPES } from '../services/widgetSystem';
+import { BrandMark } from '../components/ui/BrandMark';
 
 const PERMISSION_TONE = { granted: 'accent', unknown: 'neutral', denied: 'warning' };
 
@@ -64,6 +67,22 @@ function backupValidationMessage(code) {
 /** Nombre configurado en app.json (la app se puede renombrar sin tocar la copia). */
 const APP_NAME = Constants.expoConfig?.name || 'NexusDay';
 const NEX_LOCAL_PRIVACY = require('../../assets/nex/u11/settings/local-privacy.jpg');
+
+const WIDGET_LABELS = { day: 'Mi día', routines: 'Rutinas', 'next-class': 'Próxima clase', calendar: 'Calendario', 'quick-note': 'Nota instantánea', notes: 'Mis notas', 'sticky-note': 'Nota adhesiva' };
+
+function WidgetStudio() {
+  const snapshot = useSyncExternalStore(widgetRegistry.subscribe, widgetRegistry.getSnapshot, widgetRegistry.getSnapshot);
+  useEffect(() => { if (!snapshot.hydrated && !snapshot.busy) void widgetRegistry.hydrate(); }, [snapshot.busy, snapshot.hydrated]);
+  const configure = (type) => widgetRegistry.upsert({ type, instanceId: `studio:${type}`, presentation: type === 'notes' ? 'small-2' : 'automatic' });
+  return <View style={{ gap: spacing.sm }}>
+    <View style={styles.sectionHeading}><View style={styles.sectionHeadingTitle}><Text style={typography.h3}>Mis Widgets</Text><Text style={typography.caption}>Preferencias lógicas locales. La asociación con cada appWidgetId físico requiere validación nativa.</Text></View></View>
+    {WIDGET_TYPES.map((type) => {
+      const configured = snapshot.instances.some((item) => item.instanceId === `studio:${type}`);
+      return <View key={type} style={styles.widgetStudioRow}><View style={{ flex: 1 }}><Text style={typography.bodyStrong}>{WIDGET_LABELS[type]}</Text><Text style={typography.caption}>{configured ? 'Configuración local guardada' : 'Usa valores predeterminados seguros'}</Text></View><TextButton label={configured ? 'Restaurar' : 'Configurar'} onPress={() => configured ? widgetRegistry.remove(`studio:${type}`) : configure(type)} /></View>;
+    })}
+    {snapshot.error ? <Notice tone="warning" title="No se pudo guardar" body="La configuración anterior se conserva. Intenta nuevamente." /> : null}
+  </View>;
+}
 
 function permissionPill(permission, labels) {
   if (!permission) return <Pill label="Consultando⬦" />;
@@ -195,7 +214,7 @@ function SettingFocusNotice({ setting, sectionId }) {
 }
 
 export default function SettingsScreen({ navigation }) {
-  const { accentId, setAccentId, surfaceId, setSurfaceId } = useAccentTheme();
+  const { accentId, setAccentId, surfaceId, setSurfaceId, themeStatus } = useAccentTheme();
   const {
     activities,
     events,
@@ -207,6 +226,8 @@ export default function SettingsScreen({ navigation }) {
     routinesRecoveryError,
     settings,
     updateSettings,
+    preferenceStatus,
+    retryPreference,
     userName,
     setUserName,
     clearAllData,
@@ -245,6 +266,7 @@ export default function SettingsScreen({ navigation }) {
   const [confirmWipe, setConfirmWipe] = useState(false);
   const [confirmPrivateExport, setConfirmPrivateExport] = useState(null);
   const [wipeBusy, setWipeBusy] = useState(false);
+  const [profileSaving, setProfileSaving] = useState(false);
   // JSON ya parseado y validado, esperando la confirmación explícita antes de restaurar.
   const [confirmImport, setConfirmImport] = useState(null);
   const [notice, setNotice] = useState(null);
@@ -319,14 +341,23 @@ export default function SettingsScreen({ navigation }) {
     setPrivacyNotice(result.ok ? 'Autenticación correcta.' : describePrivacyFailure(result.reason));
   };
 
+  const saveSetting = useCallback(async (patch, failureMessage = 'No se pudo guardar el ajuste. Puedes volver a intentarlo.') => {
+    const result = await updateSettings(patch);
+    if (!result?.ok) setNotice(failureMessage);
+    return result;
+  }, [updateSettings]);
+
   const changePrivacyEnabled = async (value) => {
+    let persistence = null;
     const result = await authorizeGlobalPrivacyChange({
       currentValue: settings?.privacyEnabled !== false,
       nextValue: value,
       promptMessage: 'Autoriza desactivar la protección de privacidad',
-      onAuthorized: () => updateSettings({ privacyEnabled: value }),
+      onAuthorized: async () => { persistence = await updateSettings({ privacyEnabled: value }); },
     });
-    setPrivacyNotice(result.ok ? null : describePrivacyFailure(result.reason));
+    if (!result.ok) setPrivacyNotice(describePrivacyFailure(result.reason));
+    else if (!persistence?.ok) setPrivacyNotice('No se pudo guardar el cambio de privacidad. La opciÃ³n anterior sigue activa.');
+    else setPrivacyNotice(null);
   };
 
   /** Async on purpose: keeps the size read out of the effect's synchronous body. */
@@ -361,17 +392,44 @@ export default function SettingsScreen({ navigation }) {
    * saving here keeps both in sync; `updateSettings` is kept only for the v1.0 records that
    * still carry `displayName` (the context adopts it once on first launch).
    */
-  const saveName = () => {
+  const saveName = async () => {
+    if (profileSaving) return;
     const next = name.trim();
-    setUserName(next);
-    updateSettings({ displayName: next, career: career.trim() });
-    setInfo(next ? `Listo, te voy a saludar como ${next}.` : 'Se quitó el nombre del saludo.');
+    setProfileSaving(true);
+    setNotice(null);
+    try {
+      const [nameResult, settingsResult] = await Promise.all([
+        setUserName(next),
+        updateSettings({ displayName: next, career: career.trim() }),
+      ]);
+      if (!nameResult?.ok || !settingsResult?.ok) {
+        setNotice('No se pudo guardar todo el perfil. Tus campos siguen disponibles para reintentar.');
+        return;
+      }
+      setNameDraft(null);
+      setCareerDraft(null);
+      setInfo(next ? `Listo, te voy a saludar como ${next}.` : 'Se quitó el nombre del saludo.');
+    } finally {
+      setProfileSaving(false);
+    }
   };
 
   /** Guarda solo la carrera/ocupación, sin tocar el nombre del saludo. */
-  const saveCareer = () => {
-    updateSettings({ career: career.trim() });
-    setInfo(career.trim() ? 'Carrera guardada.' : 'Se quitó la carrera.');
+  const saveCareer = async () => {
+    if (profileSaving) return;
+    const next = career.trim();
+    setProfileSaving(true);
+    try {
+      const result = await updateSettings({ career: next });
+      if (!result?.ok) {
+        setNotice('No se pudo guardar la carrera. El texto sigue disponible para reintentar.');
+        return;
+      }
+      setCareerDraft(null);
+      setInfo(next ? 'Carrera guardada.' : 'Se quitó la carrera.');
+    } finally {
+      setProfileSaving(false);
+    }
   };
 
   const performBackupExport = useCallback(async (payload, privateExportConfirmed = false) => {
@@ -400,7 +458,8 @@ export default function SettingsScreen({ navigation }) {
       return;
     }
     if (result.status === 'shared') {
-      updateSettings({ lastBackupAt: Date.now() });
+      const timestampSaved = await updateSettings({ lastBackupAt: Date.now() });
+      if (!timestampSaved?.ok) setNotice('La copia se compartió, pero no se pudo guardar la fecha de la última exportación.');
       successHaptic();
       setInfo('Copia exportada: el menú de compartir quedó abierto para guardarla donde quieras.');
     }
@@ -618,6 +677,20 @@ export default function SettingsScreen({ navigation }) {
             <TextButton label="OK" tone="ghost" onPress={() => setInfo(null)} />
           </View>
         ) : null}
+        {preferenceStatus?.readError ? (
+          <Notice text="No se pudieron leer algunas preferencias. NexusDay mantuvo valores seguros; reinicia la app para volver a intentarlo." tone="warning" />
+        ) : null}
+        {Object.entries(preferenceStatus || {}).some(([name, state]) => name !== 'readError' && state?.error) ? (
+          <View style={styles.noticeRow}>
+            <Notice text="Un cambio no se guardó. La última preferencia confirmada sigue activa." tone="warning" />
+            {['settings', 'userName', 'tabConfig'].filter((name) => preferenceStatus?.[name]?.error).map((name) => (
+              <TextButton key={name} label={`Reintentar ${name === 'userName' ? 'perfil' : name === 'tabConfig' ? 'navegación' : 'ajustes'}`} tone="ghost" onPress={async () => {
+                const result = await retryPreference(name);
+                if (!result?.ok) setNotice('El almacenamiento sigue sin estar disponible. Inténtalo más tarde.');
+              }} />
+            ))}
+          </View>
+        ) : null}
 
         <View style={styles.searchBlock}>
           <SearchField
@@ -692,7 +765,7 @@ export default function SettingsScreen({ navigation }) {
             <Text style={styles.fieldLabel}>Identidad</Text>
             <TextField label="¿Cómo te llamo?" value={name} onChangeText={setName} placeholder="Tu nombre" maxLength={20} onSubmitEditing={saveName} />
             <TextField label="Carrera u ocupación" value={career} onChangeText={setCareer} placeholder="Ej. Ingeniería en Sistemas" maxLength={40} onSubmitEditing={saveCareer} />
-            <TextButton label="Guardar perfil" onPress={saveName} />
+            <PrimaryButton label={profileSaving ? 'Guardando…' : 'Guardar perfil'} onPress={saveName} disabled={profileSaving} />
           </Card>
 
           <Card style={styles.card}>
@@ -726,6 +799,8 @@ export default function SettingsScreen({ navigation }) {
         >
         <SettingFocusNotice setting={focusedSetting} sectionId="appearance" />
         <Card style={styles.appearanceCard}>
+          {themeStatus?.error ? <Notice text="No se pudo guardar la apariencia. Se restauró el último tema confirmado; puedes intentarlo otra vez." tone="warning" /> : null}
+          {themeStatus?.readError ? <Notice text="No se pudo leer la apariencia guardada. Se aplicó el tema seguro por defecto." tone="warning" /> : null}
           <View style={styles.appearanceIntro}>
             <View style={styles.appearanceIntroCopy}>
               <Text style={styles.appearanceKicker}>IDENTIDAD VISUAL</Text>
@@ -824,7 +899,8 @@ export default function SettingsScreen({ navigation }) {
             title="Reducir animaciones"
             hint="Desactiva la transición al abrir y cerrar secciones."
             value={settings?.reduceMotion === true}
-            onValueChange={(value) => updateSettings({ reduceMotion: value })}
+            onValueChange={(value) => saveSetting({ reduceMotion: value })}
+            disabled={preferenceStatus?.settings?.pending > 0}
           />
         </Card>
         {showNavigationCustomization ? (
@@ -995,11 +1071,14 @@ export default function SettingsScreen({ navigation }) {
         >
         <SettingFocusNotice setting={focusedSetting} sectionId="widgets" />
         <Card style={styles.card}>
+          <WidgetStudio />
+          <View style={styles.settingsDivider} />
           <SwitchRow
             title="Mostrar nombres de clases"
             hint={`Estado actual: ${settings?.scheduleWidgetShowDetails === true ? 'activado' : 'desactivado'}. Al instalar viene desactivado. Solo comparte nombres y horas del horario; nunca notas ni otros datos.`}
             value={settings?.scheduleWidgetShowDetails === true}
-            onValueChange={(value) => updateSettings({ scheduleWidgetShowDetails: value })}
+            onValueChange={(value) => saveSetting({ scheduleWidgetShowDetails: value })}
+            disabled={preferenceStatus?.settings?.pending > 0}
           />
           <Text style={typography.caption}>
             Añádelo manteniendo pulsada la pantalla de inicio de Android y eligiendo Widgets › NexusDay › Mi horario. Se actualiza al abrir la app y al editar el horario; Android puede retrasar las actualizaciones si NexusDay está cerrado.
@@ -1068,6 +1147,7 @@ export default function SettingsScreen({ navigation }) {
           <Text style={typography.caption}>Repetirlo no borra nada: solo vuelve a mostrar las diapositivas.</Text>
           <View style={styles.settingsDivider} />
           <View style={styles.rowBetween}>
+            <BrandMark size={48} />
             <View style={styles.rowBody}>
               <Text style={typography.bodyStrong}>{APP_NAME}</Text>
               <Text style={typography.caption}>{`Versión ${appVersion} · Expo SDK 58`}</Text>
@@ -1240,6 +1320,7 @@ const styles = themedStyles({
   pillWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   strong: { fontWeight: '700', color: colors.text },
   settingsDivider: { height: 1, backgroundColor: colors.border, marginVertical: spacing.xs },
+  widgetStudioRow: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xs },
 
   // Perfil enriquecido.
   profileHero: { padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.accentSoft },
@@ -1264,11 +1345,12 @@ const styles = themedStyles({
   aboutText: { lineHeight: 17 },
   pressed: { opacity: 0.7 },
   choiceCheck: { width: 22, height: 22, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
-  // Tres opciones en una fila mantienen visible la elección completa en teléfonos estrechos.
-  surfaceRow: { flexDirection: 'row', flexWrap: 'nowrap', gap: spacing.xs },
+  // Las opciones se redistribuyen cuando el ancho o la fuente no permiten una fila legible.
+  surfaceRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   surfaceCard: {
     flex: 1,
-    minWidth: 0,
+    flexBasis: 108,
+    minWidth: 104,
     gap: spacing.xs,
     padding: spacing.xs,
     borderWidth: 1.5,

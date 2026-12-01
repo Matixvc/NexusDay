@@ -244,9 +244,12 @@ export default function RoutinesScreen({ navigation, route }) {
         <Text style={[typography.small, styles.intro]}>Organiza hábitos recurrentes y marca el progreso de cada día.</Text>
         {routines.length ? (
           <View style={styles.progressSummary} accessible accessibilityLabel={`${completedToday} de ${routines.length} rutinas completadas hoy`}>
-            <View style={styles.progressCopy}>
-              <Text style={typography.overline}>PROGRESO DE HOY</Text>
-              <Text style={typography.title}>{completedToday} de {routines.length} completadas</Text>
+            <View style={styles.progressHeading}>
+              <View style={styles.progressCopy}>
+                <Text style={typography.overline}>PROGRESO DE HOY</Text>
+                <Text style={typography.title}>{completedToday} de {routines.length} completadas</Text>
+              </View>
+              <Text style={[styles.progressPercent, typography.tabular]}>{Math.round((completedToday / routines.length) * 100)}%</Text>
             </View>
             <View style={styles.progressTrack}>
               <View style={[styles.progressFill, { width: `${Math.round((completedToday / routines.length) * 100)}%` }]} />
@@ -419,7 +422,9 @@ export default function RoutinesScreen({ navigation, route }) {
 
 const styles = themedStyles({
   progressSummary: { gap: spacing.sm, padding: spacing.lg, borderRadius: radius.xl, backgroundColor: colors.mintSoft, borderWidth: 1, borderColor: colors.mint },
+  progressHeading: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', gap: spacing.sm },
   progressCopy: { gap: 2 },
+  progressPercent: { fontSize: 24, lineHeight: 30, fontWeight: '700', color: colors.mint },
   progressTrack: { height: 8, overflow: 'hidden', borderRadius: radius.pill, backgroundColor: colors.surfacePlus },
   progressFill: { height: '100%', borderRadius: radius.pill, backgroundColor: colors.mint },
   intro: { marginBottom: spacing.sm },

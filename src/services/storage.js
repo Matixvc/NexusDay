@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { recoverRestoreTransaction, runRestoreTransaction } from './backupRestore';
+import { readPreference } from './preferences';
 
 const NAMESPACE = '@nexusday/v1';
 
@@ -168,6 +169,19 @@ export async function loadValue(key, fallback = null) {
     console.warn(`[storage] could not read ${key}`, error);
     return fallback;
   }
+}
+
+/** Same compatibility read as `loadValue`, but preserves whether storage was readable. */
+export async function loadValueResult(key, fallback = null) {
+  await ensureRestoreRecovered();
+  return readPreference({
+    fallback,
+    read: async () => {
+      const raw = await readItem(key);
+      if (raw == null) return null;
+      return JSON.parse(raw);
+    },
+  });
 }
 
 export async function saveValue(key, value) {

@@ -167,7 +167,8 @@ for (const asset of ['nex-decor-halo.png', 'nex-decor-ring.png']) {
 }
 assert.match(appData, /reduceMotion: false/, 'Las preferencias previas deben hidratar con movimiento estándar por defecto.');
 assert.match(appData, /lastBackupAt: null/, 'Los ajustes antiguos deben hidratar la fecha del último respaldo vacío.');
-assert.match(appData, /const next = \{ \.\.\.prev, \.\.\.patch \}[\s\S]*?saveValue\(KEYS\.settings, next\)/, 'La personalización debe guardarse dentro de los ajustes existentes sin migrar colecciones.');
+assert.match(appData, /const settingsCoordinator = createPreferenceCoordinator\(\{[\s\S]*?persist: \(value\) => saveValue\(KEYS\.settings, value\)/, 'La personalización debe persistir mediante el coordinador en la clave histórica de ajustes.');
+assert.match(appData, /const updateSettings = useCallback\(\(patch\) => \{[\s\S]*?preferenceCoordinators\.settings\.update/, 'Los cambios de ajustes deben pasar por la cola confirmada, no publicarse antes de persistir.');
 assert.match(settings, /updateSettings\(\{ lastBackupAt: Date\.now\(\) \}\)/, 'La fecha de respaldo debe actualizarse solo cuando se comparte una copia real.');
 assert.match(settings, /formatBackupDate\(settings\?\.lastBackupAt\)/, 'Ajustes debe leer la fecha del respaldo real, no la antigua marca de demostración Google.');
 assert.match(navigation, /animation:\s*reduceMotion\s*\?\s*'none'\s*:\s*'default'/, 'La pila debe respetar la preferencia de reducción de movimiento.');

@@ -3,8 +3,9 @@ import { BackHandler, FlatList, Image, Pressable, ScrollView, Text, View, useWin
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Constants from 'expo-constants';
 import { themedStyles, colors, layout, radius, spacing, typography } from '../theme/theme';
-import { PrimaryButton, TextButton } from '../components/ui/primitives';
+import { Notice, PrimaryButton, TextButton } from '../components/ui/primitives';
 import { TutorialDemos } from '../components/onboarding/TutorialDemos';
+import { BrandMark } from '../components/ui/BrandMark';
 import { useAppData } from '../context/AppDataContext';
 import { TUTORIAL_STEPS, tutorialStepIndex } from '../services/tutorialGuide';
 
@@ -25,6 +26,8 @@ export default function OnboardingScreen({ firstRun = true, onFinish }) {
   const { settings } = useAppData();
   const reduceMotion = settings?.reduceMotion === true;
   const [index, setIndex] = useState(0);
+  const [finishing, setFinishing] = useState(false);
+  const [finishError, setFinishError] = useState(null);
   const pagerRef = useRef(null);
   const lastOffset = useRef(0);
   const last = index === SLIDES.length - 1;
@@ -34,6 +37,18 @@ export default function OnboardingScreen({ firstRun = true, onFinish }) {
   const goTo = useCallback((next) => {
     setIndex(Math.min(Math.max(next, 0), SLIDES.length - 1));
   }, []);
+
+  const finish = useCallback(async () => {
+    if (finishing) return;
+    setFinishing(true);
+    setFinishError(null);
+    try {
+      const result = await onFinish();
+      if (result?.ok === false) setFinishError('No se pudo guardar el tutorial como completado. Tus datos siguen intactos; inténtalo otra vez.');
+    } finally {
+      setFinishing(false);
+    }
+  }, [finishing, onFinish]);
 
   useEffect(() => {
     const target = index * width;
@@ -48,11 +63,11 @@ export default function OnboardingScreen({ firstRun = true, onFinish }) {
         goTo(tutorialStepIndex(index, -1));
         return true;
       }
-      if (!firstRun) onFinish();
+      if (!firstRun) void finish();
       return true;
     });
     return () => subscription.remove();
-  }, [firstRun, goTo, index, onFinish]);
+  }, [finish, firstRun, goTo, index]);
 
   const itemLayout = useCallback(
     (unusedData, itemIndex) => ({ length: width, offset: width * itemIndex, index: itemIndex }),
@@ -63,9 +78,10 @@ export default function OnboardingScreen({ firstRun = true, onFinish }) {
   return (
     <View style={styles.root}>
       <View style={[styles.body, { paddingTop: insets.top + spacing.sm, paddingBottom: insets.bottom + spacing.sm }]}>
+        {finishError ? <Notice text={finishError} tone="danger" /> : null}
         <View style={styles.topRow} accessibilityRole="header">
           <View style={styles.brand}>
-            <View style={styles.brandMark}><Text style={styles.brandLetter}>{APP_NAME.slice(0, 1)}</Text></View>
+            <BrandMark size={36} />
             <Text style={styles.brandName}>{APP_NAME}</Text>
           </View>
           <Text style={styles.step}>{`${index + 1} / ${SLIDES.length}`}</Text>
@@ -141,15 +157,16 @@ export default function OnboardingScreen({ firstRun = true, onFinish }) {
             <TextButton
               label={index > 0 ? 'Atrás' : (firstRun ? 'Omitir' : 'Cerrar')}
               tone="ghost"
-              onPress={() => (index > 0 ? goTo(tutorialStepIndex(index, -1)) : onFinish())}
+              onPress={() => (index > 0 ? goTo(tutorialStepIndex(index, -1)) : void finish())}
               style={styles.secondaryAction}
             />
             {index > 0 ? (
-              <TextButton label={firstRun ? 'Omitir' : 'Cerrar'} tone="ghost" onPress={onFinish} style={styles.skipAction} />
+              <TextButton label={firstRun ? 'Omitir' : 'Cerrar'} tone="ghost" onPress={finish} disabled={finishing} style={styles.skipAction} />
             ) : null}
             <PrimaryButton
               label={last ? (firstRun ? 'Finalizar' : 'Listo') : 'Continuar'}
-              onPress={() => (last ? onFinish() : goTo(tutorialStepIndex(index, 1)))}
+              onPress={() => (last ? void finish() : goTo(tutorialStepIndex(index, 1)))}
+              disabled={finishing}
               style={styles.primaryAction}
             />
           </View>
@@ -164,8 +181,6 @@ const styles = themedStyles({
   body: { flex: 1 },
   topRow: { minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md, paddingHorizontal: layout.gutter },
   brand: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flex: 1 },
-  brandMark: { width: 34, height: 34, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accent },
-  brandLetter: { ...typography.title, color: colors.accentInk },
   brandName: { ...typography.bodyStrong, color: colors.text },
   step: { ...typography.overline, color: colors.textMuted },
   pager: { flex: 1 },
