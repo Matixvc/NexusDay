@@ -129,7 +129,6 @@ export default function RoutinesScreen({ navigation, route }) {
       startTime: form.startTime || null,
       endTime: form.endTime || null,
       enabled: form.enabled !== false,
-      completedDates: form.completedDates || [],
       alarmLeadMinutes: lead,
       alarmNotificationId: null,
     };

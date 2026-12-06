@@ -270,18 +270,33 @@ export default function ScheduleScreen({ navigation, route }) {
    * aviso para que la suspensión se sienta como una acción con peso.
    */
   const toggleSuspend = async (item, dateKey) => {
-    const suspended = { ...(item.suspended || {}) };
-    if (suspended[dateKey]) delete suspended[dateKey];
-    else suspended[dateKey] = true;
-    if (!await updateActivity(item.id, { suspended, notificationId: null })) {
+    let updated;
+    if (!await updateActivity(item.id, current => {
+      const suspended = { ...(current.suspended || {}) };
+      if (suspended[dateKey]) delete suspended[dateKey];
+      else suspended[dateKey] = true;
+      updated = { ...current, suspended };
+      return { suspended, notificationId: null };
+    })) {
       setNotice('No se pudo cambiar la suspensión.');
       return;
     }
     warningHaptic();
-    const alarm = await syncClassReminder({ ...item, suspended }, item.notificationId);
-    if (alarm.notificationId && !await updateActivity(item.id, { notificationId: alarm.notificationId })) {
+    const alarm = await syncClassReminder(updated, updated.notificationId);
+    let superseded = false;
+    if (alarm.notificationId && !await updateActivity(item.id, current => {
+      const currentSuspended = current.suspended || {};
+      const expectedSuspended = updated.suspended || {};
+      // Storage reloads objects, so compare suspension dates by value, not identity.
+      const sameSuspensions = Object.keys(currentSuspended).length === Object.keys(expectedSuspended).length
+        && Object.keys(expectedSuspended).every(key => currentSuspended[key] === expectedSuspended[key]);
+      const sameInputs = ['day', 'start', 'leadMinutes', 'title', 'location']
+        .every(key => (current[key] ?? null) === (updated[key] ?? null));
+      superseded = !sameSuspensions || !sameInputs || current.notificationId != null;
+      return superseded ? null : { notificationId: alarm.notificationId };
+    })) {
       await cancelAlarm(alarm.notificationId);
-      setNotice('La suspensión se guardó; la alarma se reintentará al abrir la app.');
+      if (!superseded) setNotice('La suspensión se guardó; la alarma se reintentará al abrir la app.');
     } else if (alarm.notice) setNotice(alarm.notice);
   };
 

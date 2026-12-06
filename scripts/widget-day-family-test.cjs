@@ -1,14 +1,8 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const babel = require('@babel/core');
 const root = path.resolve(__dirname, '..');
-const loader = require.extensions['.js'];
-require.extensions['.js'] = (module, filename) => {
-  if (!filename.startsWith(`${root}${path.sep}src${path.sep}`)) return loader(module, filename);
-  const result = babel.transformSync(fs.readFileSync(filename, 'utf8'), { filename, babelrc: false, configFile: false, presets: [require.resolve('babel-preset-expo')] });
-  module._compile(result.code, filename);
-};
+require('./helpers/register-source.cjs');
 const { buildRoutinesWidgetSnapshot, buildNextClassWidgetSnapshot, buildDayAgendaWidgetSnapshot, parseWidgetActionTarget } = require('../src/services/widgetSnapshots');
 const { widgetEventToAction, createWidgetDomainExecutor } = require('../src/services/widgetDomainActions');
 const appConfig = JSON.parse(fs.readFileSync(path.join(root, 'app.json'), 'utf8'));

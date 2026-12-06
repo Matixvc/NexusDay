@@ -1,14 +1,5 @@
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const babel = require('@babel/core');
-const root = path.resolve(__dirname, '..');
-const loader = require.extensions['.js'];
-require.extensions['.js'] = (module, filename) => {
-  if (!filename.startsWith(`${root}${path.sep}src${path.sep}`)) return loader(module, filename);
-  const result = babel.transformSync(fs.readFileSync(filename, 'utf8'), { filename, babelrc: false, configFile: false, presets: [require.resolve('babel-preset-expo')] });
-  module._compile(result.code, filename);
-};
+require('./helpers/register-source.cjs');
 const { buildMonthGrid, shiftWidgetMonth, buildMonthlyCalendarSnapshot } = require('../src/services/widgetCalendarMonth');
 const { buildNotesWidgetSnapshot, buildStickyNoteSnapshot } = require('../src/services/widgetNotesSnapshots');
 
@@ -31,4 +22,23 @@ assert.equal(privateList.items[0].excerpt, '');
 const sticky = buildStickyNoteSnapshot({ notes: [privateNote], configuration: { selectedEntityId: 'private-1' } });
 assert.equal(sticky.status, 'private');
 assert.equal(sticky.text, '');
+assert.equal(sticky.title, 'Nota privada');
+const weekly = buildMonthlyCalendarSnapshot({ now: new Date(2026, 11, 1), activities: [{ id: 'tuesday', day: 1, title: 'Fixture', start: '09:00', suspended: { '2026-12-08': true } }] });
+assert.equal(weekly.cells.find(cell => cell.dateKey === '2026-12-01').agenda[0].id, 'tuesday');
+assert.equal(weekly.cells.find(cell => cell.dateKey === '2026-12-02').agenda.length, 0);
+assert.equal(weekly.cells.find(cell => cell.dateKey === '2026-12-08').agenda.length, 0);
+const reminderMarkers = buildMonthlyCalendarSnapshot({ now: new Date(2026, 11, 4), categories: ['reminders'], events: [
+  { id: 'disabled', dateKey: '2026-12-04', leadMinutes: -1, alarmLeadMinutes: null },
+  { id: 'enabled', dateKey: '2026-12-05', leadMinutes: 0 },
+] });
+assert.deepEqual(reminderMarkers.cells.find(cell => cell.dateKey === '2026-12-04').markers, []);
+assert.deepEqual(reminderMarkers.cells.find(cell => cell.dateKey === '2026-12-05').markers, ['reminders']);
+const leapBirthdays = [{ id: 'leap', name: 'Fixture', dateKey: '2000-02-29' }];
+for (const [year, dateKey] of [[2027, '2027-03-01'], [2028, '2028-02-29']]) {
+  const month = buildMonthlyCalendarSnapshot({ now: new Date(year, 1, 20), birthdays: leapBirthdays, selectedDateKey: dateKey });
+  assert.deepEqual(month.agenda.map(item => item.id), ['leap']);
+  assert.deepEqual(month.cells.find(cell => cell.dateKey === dateKey).markers, ['birthdays']);
+}
+const yearBoundary = buildMonthlyCalendarSnapshot({ now: new Date(2026, 11, 4), birthdays: [{ id: 'new-year', name: 'Fixture', dateKey: '2000-01-01' }] });
+assert.deepEqual(yearBoundary.cells.find(cell => cell.dateKey === '2027-01-01').agenda.map(item => item.id), ['new-year']);
 console.log('widget-calendar-notes-test: month math, agenda and private-note redaction verified');

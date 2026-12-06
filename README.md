@@ -43,13 +43,16 @@ La dirección de diseño **Nex Premium — Minimalismo expresivo** combina inter
 | **Recordatorios y alarmas** | Avisos locales sujetos a permisos y limitaciones de Android. |
 | **Ajustes y Perfil** | Búsqueda de ajustes, secciones desplegables, preferencias y perfil local. |
 | **Temas** | Blanco, Oscuro y Nex, con seis acentos históricos. |
-| **Widgets Android** | Mi horario, Mi día y Mi calendario. |
+| **Widgets Android** | Mi Día, Rutinas, Próxima Clase, Calendario, Nota Instantánea, Mis Notas, Nota Adhesiva y Horario legado. Implementación JS/CNG; QA físico pendiente. |
 | **Respaldo y restauración** | JSON validado con mecanismos de recuperación ante ciertos fallos. |
 | **Tutorial** | Introducción interactiva reutilizable. |
 
 **Nex AI:** pantalla **«Próximamente»**. No se presenta como un asistente funcional ni se afirma que ejecute acciones mediante IA.
 
 ## Evolución reciente
+
+El estado técnico vigente, las mediciones y los pendientes de validación están en
+[NEX-CLEANUP-14](docs/NEX-CLEANUP-14/REPORT.md).
 
 | Etapa | Cambio principal |
 | --- | --- |

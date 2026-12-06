@@ -107,7 +107,7 @@ function AppShell() {
 
   return (
     <RootNavigator
-      // The normalized legacy signature is stable for the fixed four-section layout.
+      // The normalized legacy signature is stable for the three primary destinations.
       key={tabOrderSignature(tabConfig)}
       initialRouteName={lastRoute}
       initialPrimaryRouteName={lastPrimaryRoute}

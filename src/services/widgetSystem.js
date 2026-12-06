@@ -1,3 +1,5 @@
+import { toDateKey } from '../utils/dates';
+
 export const WIDGET_SCHEMA_VERSION = 1;
 
 export const WIDGET_TYPES = Object.freeze([
@@ -100,12 +102,15 @@ export function createWidgetRegistry({ read, write, now = () => Date.now() }) {
       return enqueue(async () => {
         try {
           const value = await read();
-          const instances = Array.isArray(value?.instances) ? value.instances.map(normalizeWidgetConfiguration) : [];
+          if (value != null && (value.schema !== WIDGET_SCHEMA_VERSION || !Array.isArray(value.instances))) {
+            throw new Error('invalid-widget-registry');
+          }
+          const instances = value == null ? [] : value.instances.map(normalizeWidgetConfiguration);
           if (new Set(instances.map((item) => item.instanceId)).size !== instances.length) throw new Error('duplicate-widget-instance');
           publish({ hydrated: true, error: null, instances });
           return { ok: true };
         } catch {
-          publish({ hydrated: true, error: 'storage-read-failed', instances: [] });
+          publish({ hydrated: true, error: 'storage-read-failed' });
           return { ok: false, error: 'storage-read-failed' };
         }
       });
@@ -114,7 +119,8 @@ export function createWidgetRegistry({ read, write, now = () => Date.now() }) {
       return enqueue(async () => {
         if (!state.hydrated || state.error === 'storage-read-failed') return { ok: false, error: 'storage-not-ready' };
         let item;
-        try { item = normalizeWidgetConfiguration({ ...input, updatedAt: now() }); }
+        const current = state.instances.find(value => value.instanceId === input?.instanceId);
+        try { item = normalizeWidgetConfiguration({ ...current, ...input, updatedAt: now() }); }
         catch (error) { return { ok: false, error: error.message }; }
         const exists = state.instances.some((current) => current.instanceId === item.instanceId);
         const instances = exists
@@ -144,6 +150,7 @@ export function createWidgetActionCoordinator({ execute, refresh, now = () => Da
       if (!id) return { ok: false, error: 'invalid-action' };
       if (!WIDGET_TYPES.includes(action?.widgetType)) return { ok: false, error: 'invalid-widget-type' };
       if (!DATE_KEY.test(String(action?.dateKey || ''))) return { ok: false, error: 'invalid-action-date' };
+      if (action.dateKey !== toDateKey(new Date(now()))) return { ok: false, error: 'stale-action-date' };
       const age = now() - Number(action?.createdAt);
       if (!Number.isFinite(age) || age < 0 || age > maxAgeMs) return { ok: false, error: 'stale-action' };
       if (pending.has(id)) return { ok: false, error: 'action-pending' };

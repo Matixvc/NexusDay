@@ -1,14 +1,5 @@
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const babel = require('@babel/core');
-const root = path.resolve(__dirname, '..');
-const loader = require.extensions['.js'];
-require.extensions['.js'] = (module, filename) => {
-  if (!filename.startsWith(`${root}${path.sep}src${path.sep}`)) return loader(module, filename);
-  const result = babel.transformSync(fs.readFileSync(filename, 'utf8'), { filename, babelrc: false, configFile: false, presets: [require.resolve('babel-preset-expo')] });
-  module._compile(result.code, filename);
-};
+require('./helpers/register-source.cjs');
 const { WIDGET_TYPES, defaultWidgetConfiguration, normalizeWidgetConfiguration, createWidgetRegistry, createWidgetActionCoordinator } = require('../src/services/widgetSystem');
 
 assert.deepEqual(WIDGET_TYPES, ['day', 'routines', 'next-class', 'calendar', 'quick-note', 'notes', 'sticky-note']);
@@ -28,20 +19,50 @@ assert.deepEqual(privateNotes.categories, ['events']);
   assert.equal(registry.getSnapshot().instances[0].updatedAt, 100);
   assert.equal((await registry.remove('day:1')).removed, true);
   assert.equal((await registry.remove('day:1')).removed, false);
+  await Promise.all([
+    registry.upsert({ type: 'notes', instanceId: 'studio:notes', presentation: 'small-3' }),
+    registry.upsert({ type: 'notes', instanceId: 'studio:notes', filter: 'pinned' }),
+  ]);
+  assert.equal(registry.getSnapshot().instances[0].presentation, 'small-3');
+  assert.equal(registry.getSnapshot().instances[0].filter, 'pinned');
+
+  for (const unreadable of [{ schema: 1, instances: {} }, { schema: 1 }, { schema: 2, instances: [] }]) {
+    let writes = 0;
+    const guarded = createWidgetRegistry({ read: async () => unreadable, write: async () => { writes++; return true; } });
+    assert.equal((await guarded.hydrate()).ok, false, 'Malformed/future registries must not become writable empty registries');
+    assert.equal((await guarded.upsert({ type: 'notes', instanceId: 'studio:notes' })).ok, false);
+    assert.equal((await guarded.remove('studio:notes')).ok, false);
+    assert.equal(writes, 0);
+  }
+  let readable = true;
+  const retained = createWidgetRegistry({
+    read: async () => { if (!readable) throw new Error('fixture-read-failure'); return stored; },
+    write: async () => true,
+  });
+  assert.equal((await retained.hydrate()).ok, true);
+  const confirmed = retained.getSnapshot().instances;
+  readable = false;
+  assert.equal((await retained.hydrate()).ok, false);
+  assert.deepEqual(retained.getSnapshot().instances, confirmed, 'Refresh failure keeps the last confirmed configuration');
+  readable = true;
+  assert.equal((await retained.hydrate()).ok, true);
+  assert.equal(retained.getSnapshot().error, null);
 
   let calls = 0; let refreshes = 0;
+  const timestamp = new Date(2026, 11, 1, 12).getTime();
   const coordinator = createWidgetActionCoordinator({
-    now: () => 1_000,
+    now: () => timestamp,
     execute: async () => { calls += 1; return { ok: true, value: 'done' }; },
     refresh: async () => { refreshes += 1; },
   });
-  const action = { id: 'action:1', widgetType: 'routines', dateKey: '2026-12-01', createdAt: 900 };
+  const action = { id: 'action:1', widgetType: 'routines', dateKey: '2026-12-01', createdAt: timestamp - 100 };
   assert.deepEqual(await coordinator.dispatch(action), { ok: true, value: 'done' });
   assert.deepEqual(await coordinator.dispatch(action), { ok: true, value: 'done' });
   assert.equal(calls, 1); assert.equal(refreshes, 1);
+  assert.equal((await coordinator.dispatch({ ...action, id: 'yesterday', dateKey: '2026-11-30' })).error, 'stale-action-date');
   assert.equal((await coordinator.dispatch({ ...action, id: 'old', createdAt: -999_999 })).error, 'stale-action');
 
-  const partial = createWidgetActionCoordinator({ now: () => 1_000, execute: async () => ({ ok: true }), refresh: async () => { throw new Error('offline'); } });
+  const partial = createWidgetActionCoordinator({ now: () => timestamp, execute: async () => ({ ok: true }), refresh: async () => { throw new Error('offline'); } });
   assert.deepEqual(await partial.dispatch({ ...action, id: 'partial' }), { ok: false, error: 'snapshot-refresh-failed', committed: true, recoverable: true });
   console.log('widget-system-test: catalog, registry, serialization, idempotency and recovery verified');
 })().catch((error) => { console.error(error); process.exitCode = 1; });

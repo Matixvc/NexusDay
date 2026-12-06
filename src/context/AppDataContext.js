@@ -1,13 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { KEYS, loadJSON, mutateLockedCollection, withCollectionLock, loadValue, loadValueResult, persistRestoreSnapshot, saveValue } from '../services/storage';
-import { completeBackupCollections, validateBackup } from '../services/backupRestore';
+import { completeBackupCollections, validateRestoreSnapshot } from '../services/backupRestore';
 import { usePersistentCollection } from '../hooks/usePersistentCollection';
 import { useRoutineCollection } from '../hooks/useRoutineCollection';
 import { DEFAULT_TAB_CONFIG, normalizeTabConfig } from '../services/tabs';
 import * as Notif from '../services/notifications';
 import { resyncReminders } from '../services/reminders';
-import { createPreferenceCoordinator } from '../services/preferences';
+import { createPreferenceCoordinator, withPreferenceLock } from '../services/preferences';
 
 const AppDataContext = createContext(null);
 
@@ -188,9 +188,11 @@ export function AppDataProvider({ children }) {
   // hydration, and retries when permission flips to granted.
   const resyncedOnce = useRef(false);
   const pendingRef = useRef({ events: [], birthdays: [], notes: [], activities: [], routines: [] });
+  const reminderCollectionsRef = useRef(null);
 
   useEffect(() => {
-    pendingRef.current = { events: events.items, birthdays: birthdays.items, notes: notes.items, activities: activities.items, routines: routines.items };
+    pendingRef.current = { events: events.items, birthdays: birthdays.items, notes: notes.items, habits: habits.items, activities: activities.items, routines: routines.items };
+    reminderCollectionsRef.current = { events, birthdays, notes, habits, activities, routines };
   });
 
   const allHydrated =
@@ -222,11 +224,11 @@ export function AppDataProvider({ children }) {
 
   /** Persists a validated restore snapshot and updates memory only after verification. */
   const restoreBackup = useCallback(
-    async (backup = {}) => routines.runExclusive(async ({ items: currentRoutines, setSnapshot }) => withCollectionLock(async () => {
+    async (backup = {}) => withPreferenceLock(() => routines.runExclusive(async ({ items: currentRoutines, setSnapshot }) => withCollectionLock(async () => {
       if (routines.recoveryError && !Array.isArray(backup.routines)) {
         throw new Error('RESTORE_ROUTINES_UNAVAILABLE');
       }
-      if (validateBackup({ app: 'NexusDay', collections: backup }) !== null) {
+      if (validateRestoreSnapshot(backup) !== null) {
         throw new Error('RESTORE_INVALID_SNAPSHOT');
       }
       const sourceCollections = completeBackupCollections(backup, {
@@ -252,7 +254,7 @@ export function AppDataProvider({ children }) {
 
       // Un array puede estar vacío y el `Array.isArray` distingue un resultado válido de
       // una colección ausente: `replaceAll([])` limpia los registros anteriores.
-      const nextSettings = backup.settings ? { ...settings, ...backup.settings } : null;
+      const nextSettings = backup.settings ? { ...preferenceCoordinators.settings.getSnapshot().confirmed, ...backup.settings } : null;
       const nextUserName = typeof backup.userName === 'string' ? backup.userName.trim() : null;
       const nextTabConfig = backup.tabConfig ? normalizeTabConfig(backup.tabConfig) : null;
       const entries = [
@@ -281,9 +283,9 @@ export function AppDataProvider({ children }) {
       if (nextSettings) setSettings(nextSettings);
       if (nextUserName !== null) setUserNameState(nextUserName);
       if (nextTabConfig) setTabConfigState(nextTabConfig);
-      if (nextSettings) preferenceCoordinators.settings.replace(nextSettings);
-      if (nextUserName !== null) preferenceCoordinators.userName.replace(nextUserName);
-      if (nextTabConfig) preferenceCoordinators.tabConfig.replace(nextTabConfig);
+      if (nextSettings) preferenceCoordinators.settings.replaceWithinLock(nextSettings);
+      if (nextUserName !== null) preferenceCoordinators.userName.replaceWithinLock(nextUserName);
+      if (nextTabConfig) preferenceCoordinators.tabConfig.replaceWithinLock(nextTabConfig);
 
       // `resyncReminders` se ejecuta sobre los datos reales restaurados. Un fallo aquí no
       // revierte la restauración de datos.
@@ -321,9 +323,12 @@ export function AppDataProvider({ children }) {
         for (const [key, updates] of [[KEYS.events, patches.eventAlarmPatches], [KEYS.birthdays, patches.birthdayAlarmPatches], [KEYS.notes, patches.noteAlarmPatches]]) {
           if (!updates?.length) continue;
           const ids = new Map(updates.map((patch) => [patch.id, patch.alarmNotificationId]));
-          const source = key === KEYS.events ? restoredEvents : key === KEYS.birthdays ? restoredBirthdays : restoredNotes;
-          const next = source.map((item) => ids.has(item.id) ? { ...item, alarmNotificationId: ids.get(item.id) } : item);
-          const committed = await mutateLockedCollection(key, () => next);
+          let next;
+          const committed = await mutateLockedCollection(key, (current) => {
+            // Preserve reminder IDs committed by the preceding reconciliation pass.
+            next = current.map((item) => ids.has(item.id) ? { ...item, alarmNotificationId: ids.get(item.id) } : item);
+            return next;
+          });
           if (!committed) throw new Error('RESTORE_ALARM_PATCH_FAILED');
           // The storage listener normally publishes this too; explicitly publish the exact
           // committed snapshot so React cannot lag behind when a restore is already hydrated.
@@ -345,8 +350,8 @@ export function AppDataProvider({ children }) {
         await Promise.all(scheduledRestoredNotificationIds.map((id) => Notif.cancel(id)));
         return { dataRestored: true, notificationsRecreated: false };
       }
-    })),
-    [activities, events, birthdays, notes, habits, expenses, settings, routines, preferenceCoordinators],
+    }))),
+    [activities, events, birthdays, notes, habits, expenses, routines, preferenceCoordinators],
   );
 
   // The guide only changes its own completion flag.
@@ -371,46 +376,45 @@ export function AppDataProvider({ children }) {
       return;
     }
     if (resyncedOnce.current) return;
-    resyncedOnce.current = true;
-
     let active = true;
-    // 350 ms de gracia: las ediciones en cascada re-entran a este effect y un
-    // re-arranque inmediato cancelaría y reprogramaría avisos sin necesidad.
-    // El cleanup cancela el timer si el contexto cambia antes de tiempo.
+    // Collection wrapper identities change on every render. Keep the scheduled pass
+    // alive and read the latest committed collections when the grace period ends.
     const timer = setTimeout(() => {
-      resyncReminders({ ...pendingRef.current, habits: habits.items }).then(
-        async ({ eventPatches, birthdayPatches, eventAlarmPatches = [], birthdayAlarmPatches = [], noteAlarmPatches = [], habitPatches, activityPatches = [], routinePatches = [] }) => {
-          if (!active) return;
-          for (const [collection, patches] of [
-            [events, eventPatches], [birthdays, birthdayPatches],
-            [habits, habitPatches], [activities, activityPatches],
+      resyncedOnce.current = true;
+      const { events, birthdays, notes, habits, activities, routines } = reminderCollectionsRef.current;
+      resyncReminders(pendingRef.current).then(
+        async ({ eventPatches, birthdayPatches, eventAlarmPatches = [], birthdayAlarmPatches = [], noteAlarmPatches = [], habitPatches, activityPatches = [], routinePatches = [], failures = [] }) => {
+          for (const [collection, patches, field] of [
+            [events, eventPatches, 'notificationId'], [birthdays, birthdayPatches, 'notificationId'],
+            [habits, habitPatches, 'notificationId'], [activities, activityPatches, 'notificationId'],
+            [events, eventAlarmPatches, 'alarmNotificationId'], [birthdays, birthdayAlarmPatches, 'alarmNotificationId'],
+            [notes, noteAlarmPatches, 'alarmNotificationId'], [routines, routinePatches, 'alarmNotificationId'],
           ]) {
-            for (const { id, notificationId } of patches) {
-              const linked = await collection.update(id, { notificationId });
-              if (!linked && notificationId) await Notif.cancel(notificationId);
+            for (const patch of patches) {
+              let linked = false;
+              try {
+                if (active) {
+                  const result = await collection.update(patch.id, { [field]: patch[field] });
+                  linked = result === true || result?.ok === true;
+                }
+              } catch { linked = false; }
+              if (!active || !linked) {
+                resyncedOnce.current = false;
+                // Disposing an effect does not undo notifications already created by resync.
+                if (patch[field]) await Notif.cancel(patch[field]);
+              }
             }
           }
-          for (const [collection, patches] of [
-            [events, eventAlarmPatches], [birthdays, birthdayAlarmPatches], [notes, noteAlarmPatches],
-          ]) {
-            for (const { id, alarmNotificationId } of patches) {
-              const linked = await collection.update(id, { alarmNotificationId });
-              if (!linked && alarmNotificationId) await Notif.cancelAlarm(alarmNotificationId);
-            }
-          }
-          for (const { id, alarmNotificationId } of routinePatches) {
-            const linked = await routines.update(id, { alarmNotificationId });
-            if (!linked?.ok && alarmNotificationId) await Notif.cancelAlarm(alarmNotificationId);
-          }
+          if (failures.length) resyncedOnce.current = false;
         },
-      );
+      ).catch(() => { resyncedOnce.current = false; });
     }, 350);
 
     return () => {
       active = false;
       clearTimeout(timer);
     };
-  }, [allCollectionsHydrated, permission.granted, events, birthdays, notes, habits, activities, routines]);
+  }, [allCollectionsHydrated, permission.granted]);
 
   const value = useMemo(
     () => ({

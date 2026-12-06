@@ -107,11 +107,16 @@ export default function BirthdaysScreen({ navigation }) {
     });
     setSaving(false);
     setNotice(result.notice);
-    if (result.status !== 'write-failed') setSheet(null);
+    if (result.status === 'link-failed') {
+      setSheet(current => current ? { ...current, mode: 'edit', id: result.savedId } : current);
+    } else if (result.status !== 'write-failed') setSheet(null);
   };
 
   const confirmDelete = async () => {
-    await deleteBirthdayRecord({ id: confirmId, birthdays, removeBirthday });
+    if (!await deleteBirthdayRecord({ id: confirmId, birthdays, removeBirthday })) {
+      setNotice('No se pudo eliminar el cumpleaños.');
+      return;
+    }
     setConfirmId(null);
   };
 

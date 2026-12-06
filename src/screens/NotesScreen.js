@@ -125,12 +125,14 @@ export default function NotesScreen({ navigation, route }) {
   }, []);
 
   useEffect(() => {
+    if (!route?.params?.destination) handledWidgetRequest.current = null;
     if (route?.params?.destination !== 'notes' || route?.params?.widgetValue !== 'create') return;
     const request = `${route.params.destination}:${route.params.widgetValue}`;
     if (handledWidgetRequest.current === request) return;
     handledWidgetRequest.current = request;
+    navigation.setParams({ destination: undefined, widgetValue: undefined });
     Promise.resolve().then(openCreate);
-  }, [openCreate, route?.params?.destination, route?.params?.widgetValue]);
+  }, [navigation, openCreate, route?.params?.destination, route?.params?.widgetValue]);
 
   /** Rellena el editor con el modelo completo de la nota (texto o checklist, con sus tags). */
   const toSheetValues = (note) => ({
@@ -233,9 +235,10 @@ export default function NotesScreen({ navigation, route }) {
     const note = notes.find((item) => item.id === route.params.widgetValue);
     if (note) {
       handledWidgetRequest.current = request;
+      navigation.setParams({ destination: undefined, widgetValue: undefined });
       Promise.resolve().then(() => openNote(note));
     }
-  }, [notes, openNote, route?.params?.destination, route?.params?.widgetValue]);
+  }, [navigation, notes, openNote, route?.params?.destination, route?.params?.widgetValue]);
 
   // The global search can ask for a specific note: open it in its editor as soon as the
   // list is hydrated. Taps and navigation params share the same guarded open path.

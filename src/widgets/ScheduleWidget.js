@@ -1,5 +1,5 @@
 import { createWidget } from 'expo-widgets';
-import { Column, Row, Text } from '@expo/ui/jetpack-compose';
+import { Column, Text } from '@expo/ui/jetpack-compose';
 import { background, fillMaxSize, paddingAll } from '@expo/ui/jetpack-compose/modifiers';
 
 function ScheduleWidget(props, environment) {
@@ -12,9 +12,8 @@ function ScheduleWidget(props, environment) {
   const surface = dark ? '#151A1E' : '#F4F7F8';
   const primary = dark ? '#F2F7F8' : '#172126';
   const muted = dark ? '#A8B7BC' : '#5C6A70';
-  const accent = '#00C7D9';
-  const currentAccent = '#B8F2D0';
-  const allClasses = stale ? [] : (props?.classes || []);
+  const currentAccent = dark ? '#B8F2D0' : '#176756';
+  const allClasses = stale ? [] : (Array.isArray(props?.classes) ? props.classes.filter(Boolean) : []);
   const classes = allClasses
     .filter((item) => !props?.nextClass || item.start !== props.nextClass.start || item.end !== props.nextClass.end)
     .slice(0, 2);
@@ -28,19 +27,18 @@ function ScheduleWidget(props, environment) {
       verticalArrangement="spaceBetween"
       modifiers={[fillMaxSize(), paddingAll(14), background(surface)]}
     >
-      <Row horizontalArrangement="spaceBetween">
-        <Text color={accent} fontSize={12} fontWeight="700">NEXUSDAY</Text>
+      <Column modifiers={[paddingAll(4)]}>
         <Text color={muted} fontSize={12}>MI HORARIO</Text>
-      </Row>
+      </Column>
       <Text color={muted} fontSize={12}>{props?.dateLabel || localDateKey}</Text>
 
       {stale ? (
         <Column verticalArrangement="center">
           <Text color={primary} fontSize={17} fontWeight="700">Horario pendiente</Text>
-          <Text color={muted} fontSize={13}>Abre NexusDay para actualizar el día.</Text>
+          <Text color={muted} fontSize={13}>Abre la app para actualizar.</Text>
         </Column>
       ) : props?.status === 'empty' ? (
-        <Column verticalArrangement="center"><Text color={primary} fontSize={18} fontWeight="700">Sin horario</Text><Text color={muted} fontSize={13}>Añade clases en NexusDay.</Text></Column>
+        <Column verticalArrangement="center"><Text color={primary} fontSize={18} fontWeight="700">Sin horario</Text><Text color={muted} fontSize={13}>Añade tu primera clase.</Text></Column>
       ) : props?.status === 'free' ? (
         <Column verticalArrangement="center">
           <Text color={primary} fontSize={19} fontWeight="700">Día libre</Text>
@@ -71,20 +69,19 @@ function ScheduleWidget(props, environment) {
             <Text color={primary} fontSize={17} fontWeight="700">Terminaste tus clases</Text>
           )}
           {classes.map((item, index) => (
-            <Row key={`${item.start}-${index}`} horizontalArrangement="spaceBetween">
+            <Column key={`${item.start}-${index}`} horizontalArrangement="spaceBetween">
               <Text color={muted} fontSize={12}>{item.start}–{item.end}</Text>
               <Text color={primary} fontSize={13} maxLines={1} overflow="ellipsis">
                 {item.title || `Clase ${index + 1}`}
               </Text>
-            </Row>
+            </Column>
           ))}
         </Column>
       )}
 
-      <Row horizontalArrangement="spaceBetween">
+      <Column modifiers={[paddingAll(4)]}>
         <Text color={muted} fontSize={11}>Actualizado {updatedLabel}</Text>
-        <Text color={accent} fontSize={11} fontWeight="600">NEX</Text>
-      </Row>
+      </Column>
     </Column>
   );
 }

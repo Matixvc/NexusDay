@@ -1,5 +1,9 @@
 # Project status
 
+Historical Phase 1 snapshot. For the current maintenance state, see
+[NEX-CLEANUP-14](NEX-CLEANUP-14/CONTINUE.md) and
+[NEX-ULTIMATE-13](NEX-ULTIMATE-13/CONTINUE.md).
+
 Updated: 2026-11-16
 
 Branch: `develop/nexusday-2.0`

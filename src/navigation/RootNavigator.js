@@ -17,7 +17,7 @@ const RouteChangeContext = createContext(() => {});
 const PRIMARY_NAVIGATOR_ROUTE = 'Principal';
 
 /**
- * Four swipeable primary pages live inside a native stack. Secondary destinations are
+ * Three swipeable primary pages live inside a native stack. Secondary destinations are
  * pushed above them, so a horizontal page gesture can never land on Settings or a module.
  */
 export default function RootNavigator({ initialRouteName = HOME_TAB, initialPrimaryRouteName = HOME_TAB, onRouteChange }) {
@@ -46,6 +46,7 @@ export default function RootNavigator({ initialRouteName = HOME_TAB, initialPrim
           screens: {
             Principal: { screens: { Notas: { path: 'widget/:destination/:widgetValue' }, Agenda: 'widget/calendar/:action' } },
             Ajustes: 'widget/widgets/:widgetType',
+             'Mi rutina': 'widget/routines/:action',
           },
         },
       }}

@@ -17,15 +17,14 @@ export function createWidgetDomainExecutor({ getState, toggleRoutineCompletion, 
     const state = getState();
     if (action.kind === 'set-routine') {
       const routine = state.routines.find((item) => String(item.id) === action.entityId);
-      if (!routine || !routine.weekdays?.includes(weekdayIndex(fromDateKey(action.dateKey)))) return { ok: false, error: 'routine-not-available' };
-      const completed = routine.completedDates?.includes(action.dateKey) === true;
-      if (completed === action.desiredCompleted) return { ok: true, value: { status: completed ? 'completed' : 'pending' } };
-      return toggleRoutineCompletion(routine.id, action.dateKey);
+      if (!routine || routine.enabled === false || !routine.weekdays?.includes(weekdayIndex(fromDateKey(action.dateKey)))) return { ok: false, error: 'routine-not-available' };
+      return toggleRoutineCompletion(routine.id, action.dateKey, action.desiredCompleted);
     }
     if (action.kind === 'suspend-class') {
       const activity = state.activities.find((item) => String(item.id) === action.entityId);
       if (!activity || Number(activity.day) !== weekdayIndex(fromDateKey(action.dateKey))) return { ok: false, error: 'class-not-available' };
-      if (activity.suspended?.[action.dateKey]) return { ok: true, value: { status: 'already-suspended' } };
+      // A previous attempt may have committed the suspension but failed to
+      // reconcile notifications. Retry reconciliation before reporting success.
       if (activity.notificationId && (!cancelNotification || !await cancelNotification(activity.notificationId))) return { ok: false, error: 'notification-cancel-failed' };
       const suspended = { ...(activity.suspended || {}), [action.dateKey]: true };
       if (!await updateActivity(activity.id, { suspended, notificationId: null })) return { ok: false, error: 'storage-write-failed' };

@@ -186,6 +186,7 @@ export async function loadValueResult(key, fallback = null) {
 
 export async function saveValue(key, value) {
   try {
+    await ensureRestoreRecovered();
     await AsyncStorage.setItem(key, JSON.stringify(value));
     return true;
   } catch (error) {

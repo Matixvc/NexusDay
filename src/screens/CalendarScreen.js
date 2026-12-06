@@ -27,7 +27,8 @@ import { DateField } from '../components/ui/DateField';
 import { TimeField } from '../components/ui/TimeField';
 import { ConfirmSheet, OptionSheet, Sheet } from '../components/ui/Sheet';
 import { SwitchRow } from '../components/ui/Switch';
-import { EVENT_REMINDERS, dropReminder, syncEventAlarm, syncEventReminder } from '../services/reminders';
+import { EVENT_REMINDERS, dropReminder } from '../services/reminders';
+import { saveEventRecord } from '../services/eventRecords';
 import { EVENT_CATEGORIES, categoryOf } from '../services/eventCategories';
 import { ALARM_LEAD_PRESETS, cancelAlarm, normalizeAlarmLead } from '../services/notifications';
 import {
@@ -37,6 +38,7 @@ import {
 } from '../services/birthdays';
 import { applyCalendarSelection, buildCalendarMarkDots, buildDayAgenda, calendarEmptyState, CALENDAR_FILTERS, dateKeyInMonth, shiftCalendarMonth } from '../services/calendar';
 import { timeInputError, timeRangeError } from '../services/timeInput';
+import { parseCalendarWidgetAction } from '../services/widgetLinks';
 import {
   formatDateLong,
   formatDateShort,
@@ -87,7 +89,7 @@ function reminderLabel(leadMinutes) {
   return option ? option.label : 'Sin aviso';
 }
 
-export default function CalendarScreen({ navigation }) {
+export default function CalendarScreen({ navigation, route }) {
   const {
     events,
     addEvent,
@@ -124,6 +126,25 @@ export default function CalendarScreen({ navigation }) {
   const calendarSwipeRelease = useRef(null);
   const { focusId, request: focusRequest } = useFocusRequest();
   const handledFocusRequest = useRef(null);
+
+  useEffect(() => {
+    const request = parseCalendarWidgetAction(route?.params?.action);
+    if (!request) return;
+    let active = true;
+    // Consume the external navigation request after this render has committed.
+    Promise.resolve().then(() => {
+      if (!active) return;
+      setSelected(request.dateKey);
+      setVisibleMonth(`${request.dateKey.slice(0, 7)}-01`);
+      setCalendarRevision(value => value + 1);
+      if (request.create) {
+        const values = { ...BLANK(), dateKey: request.dateKey };
+        setSheet({ mode: 'create', values, initialValues: values });
+      }
+      navigation.setParams({ action: undefined });
+    });
+    return () => { active = false; };
+  }, [navigation, route?.params?.action]);
 
   const markDots = useMemo(
     () =>
@@ -341,34 +362,14 @@ export default function CalendarScreen({ navigation }) {
     };
 
     setSaving(true);
-    const result = await syncEventReminder(payload, values.notificationId);
-
-    const record = { ...payload, notificationId: result.notificationId, alarmNotificationId: null };
-    const committed = mode === 'edit' ? await updateEvent(id, record) : await addEvent(record);
-    if (!committed) {
-      if (result.notificationId) await dropReminder(record);
-      setSaving(false);
-      setNotice('No se pudo guardar el evento.');
-      return;
-    }
-    if (mode !== 'edit') setSelected(values.dateKey);
-
-    const alarm = await syncEventAlarm({ ...record, id: mode === 'edit' ? id : committed.id }, values.alarmNotificationId);
-    const alarmId = alarm.alarmNotificationId;
-    const alarmLinked = mode === 'edit'
-      ? await updateEvent(id, { alarmNotificationId: alarmId })
-      : committed?.id ? await updateEvent(committed.id, { alarmNotificationId: alarmId }) : false;
-    if (alarmId && !alarmLinked) {
-      await cancelAlarm(alarmId);
-      setSaving(false);
-      setNotice('El evento se guardó, pero la alarma no pudo vincularse. Se reintentará al abrir la app.');
-      setSheet(null);
-      return;
-    }
-
+    const result = await saveEventRecord({ mode, id, payload, addEvent, updateEvent });
     setSaving(false);
-    setNotice(alarm.notice || result.notice);
-    setSheet(null);
+    setNotice(result.notice);
+    if (result.status === 'write-failed') return;
+    if (mode !== 'edit') setSelected(values.dateKey);
+    if (result.status === 'link-failed') {
+      setSheet(current => current ? { ...current, mode: 'edit', id: result.savedId, initialValues: current.values } : current);
+    } else setSheet(null);
   };
 
   const saveBirthday = async () => {
@@ -389,15 +390,21 @@ export default function CalendarScreen({ navigation }) {
   };
 
   const confirmDelete = async () => {
-    const target = events.find((event) => event.id === confirmId);
+    let target;
+    if (!await removeEvent(confirmId, removed => { target = removed; })) {
+      setNotice('No se pudo eliminar el evento.');
+      return;
+    }
     if (target) await dropReminder(target);
     if (target?.alarmNotificationId) await cancelAlarm(target.alarmNotificationId);
-    removeEvent(confirmId);
     setConfirmId(null);
   };
 
   const confirmBirthdayDelete = async () => {
-    await deleteBirthdayRecord({ id: birthdayConfirmId, birthdays, removeBirthday });
+    if (!await deleteBirthdayRecord({ id: birthdayConfirmId, birthdays, removeBirthday })) {
+      setNotice('No se pudo eliminar el cumpleaños.');
+      return;
+    }
     setBirthdayConfirmId(null);
   };
 

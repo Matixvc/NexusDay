@@ -12,7 +12,7 @@ export default function NexAiPreviewScreen({ navigation }) {
     <Screen
       title="Nex AI"
       subtitle="Una identidad en evolución, todavía sin funciones de IA."
-      backButton={false}
+      backButton
       headerRight={<HeaderIconButton icon="settings" label="Abrir Ajustes" onPress={() => navigation.navigate('Ajustes')} />}
     >
       <View style={styles.hero}>

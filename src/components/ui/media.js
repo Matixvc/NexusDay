@@ -78,6 +78,9 @@ function VoiceRecorderControls({ label, value, onChange, prefix, hint, controlle
         <Pressable
           onPress={handlePress}
           disabled={recorder.busy}
+          accessibilityRole="button"
+          accessibilityLabel={recorder.recording ? 'Detener grabación' : 'Grabar nota de voz'}
+          accessibilityState={{ disabled: recorder.busy, busy: recorder.busy }}
           style={({ pressed }) => [
             styles.recordButton,
             recorder.recording ? styles.recordButtonActive : null,

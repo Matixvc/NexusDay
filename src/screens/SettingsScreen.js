@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Alert, AppState, Image, Keyboard, Linking, Modal, Pressable, Text, View } from 'react-native';
 import Constants from 'expo-constants';
 import { themedStyles, colors, radius, spacing, typography } from '../theme/theme';
@@ -50,8 +50,8 @@ import { BACKUP_COLLECTIONS, backupRequiresPrivateAuthorization, isPartialHistor
 import { ALARM_CHANNEL_ID, getExactAlarmPermission } from '../services/notifications';
 import { SETTINGS_SECTIONS, searchSettings } from '../services/settingsSearch';
 import { todayKey } from '../utils/dates';
-import { widgetRegistry } from '../services/widgetPersistence';
-import { WIDGET_TYPES } from '../services/widgetSystem';
+import { WidgetStudio } from '../components/WidgetStudio';
+
 import { BrandMark } from '../components/ui/BrandMark';
 
 const PERMISSION_TONE = { granted: 'accent', unknown: 'neutral', denied: 'warning' };
@@ -68,21 +68,6 @@ function backupValidationMessage(code) {
 const APP_NAME = Constants.expoConfig?.name || 'NexusDay';
 const NEX_LOCAL_PRIVACY = require('../../assets/nex/u11/settings/local-privacy.jpg');
 
-const WIDGET_LABELS = { day: 'Mi día', routines: 'Rutinas', 'next-class': 'Próxima clase', calendar: 'Calendario', 'quick-note': 'Nota instantánea', notes: 'Mis notas', 'sticky-note': 'Nota adhesiva' };
-
-function WidgetStudio() {
-  const snapshot = useSyncExternalStore(widgetRegistry.subscribe, widgetRegistry.getSnapshot, widgetRegistry.getSnapshot);
-  useEffect(() => { if (!snapshot.hydrated && !snapshot.busy) void widgetRegistry.hydrate(); }, [snapshot.busy, snapshot.hydrated]);
-  const configure = (type) => widgetRegistry.upsert({ type, instanceId: `studio:${type}`, presentation: type === 'notes' ? 'small-2' : 'automatic' });
-  return <View style={{ gap: spacing.sm }}>
-    <View style={styles.sectionHeading}><View style={styles.sectionHeadingTitle}><Text style={typography.h3}>Mis Widgets</Text><Text style={typography.caption}>Preferencias lógicas locales. La asociación con cada appWidgetId físico requiere validación nativa.</Text></View></View>
-    {WIDGET_TYPES.map((type) => {
-      const configured = snapshot.instances.some((item) => item.instanceId === `studio:${type}`);
-      return <View key={type} style={styles.widgetStudioRow}><View style={{ flex: 1 }}><Text style={typography.bodyStrong}>{WIDGET_LABELS[type]}</Text><Text style={typography.caption}>{configured ? 'Configuración local guardada' : 'Usa valores predeterminados seguros'}</Text></View><TextButton label={configured ? 'Restaurar' : 'Configurar'} onPress={() => configured ? widgetRegistry.remove(`studio:${type}`) : configure(type)} /></View>;
-    })}
-    {snapshot.error ? <Notice tone="warning" title="No se pudo guardar" body="La configuración anterior se conserva. Intenta nuevamente." /> : null}
-  </View>;
-}
 
 function permissionPill(permission, labels) {
   if (!permission) return <Pill label="Consultando⬦" />;
@@ -1144,6 +1129,7 @@ export default function SettingsScreen({ navigation }) {
             <Pill label="5 pasos" tone="accent" />
           </View>
           <TextButton label="Ver el tutorial otra vez" onPress={replayTutorial} />
+          <TextButton label="Conocer Nex AI" onPress={() => navigation.navigate('Nex AI')} />
           <Text style={typography.caption}>Repetirlo no borra nada: solo vuelve a mostrar las diapositivas.</Text>
           <View style={styles.settingsDivider} />
           <View style={styles.rowBetween}>

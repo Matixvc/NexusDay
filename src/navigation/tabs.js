@@ -12,7 +12,6 @@ import { PRIMARY_TABS } from './primaryTabs';
 export { PRIMARY_TABS, PRIMARY_TAB_NAMES } from './primaryTabs';
 
 const PRIMARY_SCREENS = {
-  'Nex AI': NexAiPreviewScreen,
   Inicio: HomeScreen,
   Notas: NotesScreen,
   Agenda: CalendarScreen,
@@ -26,6 +25,7 @@ const PRIMARY_SCREENS = {
  */
 export const TABS = [
   ...PRIMARY_TABS.map((tab) => ({ ...tab, component: PRIMARY_SCREENS[tab.name], locked: tab.name === 'Inicio' })),
+  { name: 'Nex AI', label: 'Nex AI', glyph: 'ai', component: NexAiPreviewScreen },
   { name: 'Horario', label: 'Horario', glyph: 'schedule', component: ScheduleScreen },
   { name: 'Cumpleaños', label: 'Cumple', glyph: 'birthdays', component: BirthdaysScreen },
   { name: 'Hábitos', label: 'Hábitos', glyph: 'habit', component: HabitsScreen },

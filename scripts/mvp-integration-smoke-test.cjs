@@ -62,9 +62,8 @@ const values = {
     updateBirthday: async () => false,
   });
   assert.equal(edited.status, 'write-failed');
-  assert.deepEqual(dropped, ['new-reminder']);
-  assert.deepEqual(cancelled, ['new-alarm']);
-  assert.match(calendarSource, /if \(alarmId && !alarmLinked\)[\s\S]*?cancelAlarm\(alarmId\)/, 'Calendario debe cancelar una alarma que no logra vincular.');
+  assert.deepEqual(dropped, [], 'Failed content writes must preserve existing reminders');
+  assert.deepEqual(cancelled, [], 'Failed content writes must preserve existing alarms');
   assert.match(calendarSource, /result\.status === 'link-failed'[\s\S]*?mode: 'edit'[\s\S]*?id: result\.savedId/, 'Un cumpleaños parcialmente guardado debe continuar como edición.');
   assert.match(notesSource, /if \(alarm\.alarmNotificationId && !alarmLinked\)[\s\S]*?cancelAlarm\(alarm\.alarmNotificationId\)/, 'Notas debe cancelar una alarma que no logra vincular.');
   assert.match(notesSource, /mode === 'create' && savedId[\s\S]*?mode: 'edit'[\s\S]*?id: savedId/, 'Una nota parcialmente guardada debe continuar como edición.');

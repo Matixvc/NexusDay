@@ -2,7 +2,7 @@ import { PRIMARY_TAB_NAMES } from '../navigation/primaryTabs';
 
 /**
  * Legacy tab preferences stored under `@nexusday/v1/tab_config` are still accepted by
- * hydration and backup restore, then normalized to the fixed four-destination layout.
+ * hydration and backup restore, then normalized to the fixed three-destination layout.
  */
 
 export const DEFAULT_TAB_CONFIG = { order: [...PRIMARY_TAB_NAMES], hidden: [] };

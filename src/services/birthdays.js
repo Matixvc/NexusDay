@@ -1,5 +1,6 @@
 import { BIRTHDAY_LEADS, dropReminder, syncBirthdayAlarm, syncBirthdayReminder } from './reminders';
 import { cancelAlarm } from './notifications';
+import { notificationLinkPatch } from './recordNotifications';
 export { birthdayDateKeyForYear, birthdayOccursOn, birthdayTurnsNext } from './birthdayDates';
 
 export const BIRTHDAY_EMOJIS = ['🎂', '🎉', '🎈', '🎁', '⭐', '🌟', '🎧', '⚽', '📚', '🐱', '🐶', '✈️'];
@@ -41,30 +42,34 @@ export async function saveBirthdayRecord({ mode, id, values, addBirthday, update
     alarmTime: values.alarmTime || '09:00',
   };
 
-  if (mode === 'edit') {
-    const result = await syncBirthdayReminder({ id, ...payload }, values.notificationId);
-    const alarm = await syncBirthdayAlarm({ id, ...payload }, values.alarmNotificationId);
-    if (!await updateBirthday(id, { ...payload, notificationId: result.notificationId, alarmNotificationId: alarm.alarmNotificationId })) {
-      await cleanupUnlinkedNotifications(result.notificationId, alarm.alarmNotificationId);
-      return { status: 'write-failed', notice: 'No se pudo guardar el cumpleaños.' };
-    }
+  let savedId = null;
+  let notificationId = null;
+  let alarmNotificationId = null;
+  try {
+    let record = { ...payload, notificationId: null, alarmNotificationId: null };
+    const committed = mode === 'edit'
+      ? await updateBirthday(id, current => { record = { ...current, ...payload }; return payload; })
+      : await addBirthday(record);
+    if (!committed) return { status: 'write-failed', notice: 'No se pudo guardar el cumpleaños.' };
+    savedId = mode === 'edit' ? id : committed.id;
+    const result = await syncBirthdayReminder({ id: savedId, ...payload }, record.notificationId);
+    notificationId = result.notificationId;
+    const alarm = await syncBirthdayAlarm({ id: savedId, ...payload }, record.alarmNotificationId);
+    alarmNotificationId = alarm.alarmNotificationId;
+    if (!await updateBirthday(savedId, notificationLinkPatch(record, Object.keys(payload), { notificationId, alarmNotificationId }))) throw new Error('BIRTHDAY_LINK_FAILED');
     return { ...result, notice: alarm.notice || result.notice };
+  } catch {
+    await cleanupUnlinkedNotifications(notificationId, alarmNotificationId);
+    return savedId
+      ? { status: 'link-failed', savedId, notice: 'El cumpleaños se guardó, pero sus avisos no pudieron vincularse.' }
+      : { status: 'write-failed', notice: 'No se pudo guardar el cumpleaños.' };
   }
-
-  const created = await addBirthday({ ...payload, notificationId: null, alarmNotificationId: null });
-  if (!created) return { status: 'write-failed', notice: 'No se pudo guardar el cumpleaños.' };
-  const result = await syncBirthdayReminder({ id: created.id, ...payload }, null);
-  const alarm = await syncBirthdayAlarm({ id: created.id, ...payload }, null);
-  if (!await updateBirthday(created.id, { notificationId: result.notificationId, alarmNotificationId: alarm.alarmNotificationId })) {
-    await cleanupUnlinkedNotifications(result.notificationId, alarm.alarmNotificationId);
-    return { status: 'link-failed', savedId: created.id, notice: 'El cumpleaños se guardó, pero sus avisos no pudieron vincularse.' };
-  }
-  return { ...result, notice: alarm.notice || result.notice };
 }
 
-export async function deleteBirthdayRecord({ id, birthdays, removeBirthday }) {
-  const target = birthdays.find((item) => item.id === id);
+export async function deleteBirthdayRecord({ id, removeBirthday }) {
+  let target;
+  if (!await removeBirthday(id, removed => { target = removed; })) return false;
   if (target) await dropReminder(target);
   if (target?.alarmNotificationId) await cancelAlarm(target.alarmNotificationId);
-  removeBirthday(id);
+  return true;
 }

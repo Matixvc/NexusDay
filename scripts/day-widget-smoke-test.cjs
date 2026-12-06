@@ -1,10 +1,8 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const babel = require('@babel/core');
 const root = path.resolve(__dirname, '..');
-const loader = require.extensions['.js'];
-require.extensions['.js'] = (module, filename) => { if (!filename.startsWith(`${root}${path.sep}src${path.sep}`)) return loader(module, filename); const result = babel.transformSync(fs.readFileSync(filename, 'utf8'), { filename, babelrc: false, configFile: false, presets: [require.resolve('babel-preset-expo')] }); module._compile(result.code, filename); };
+require('./helpers/register-source.cjs');
 const { buildDayWidgetSnapshot, getDayWidgetSnapshotView } = require('../src/services/dayWidgetSnapshot');
 const now = new Date(2026, 10, 25, 9, 15);
 const snapshot = buildDayWidgetSnapshot({ now, activities: [{ day: 2, start: '10:00', end: '11:00', title: 'Privada' }], routines: [{ enabled: true, weekdays: [2], completedDates: [] }], events: [{ dateKey: '2026-11-25', time: '12:00', title: 'Secreto' }] });

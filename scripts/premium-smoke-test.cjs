@@ -93,7 +93,8 @@ assert.ok(/name !== 'Principal'/.test(primitives), 'El encabezado con volver deb
 assert.ok(/PRIMARY_TAB_NAMES\.includes/.test(navigation), 'Solo las cuatro secciones principales deben integrar el pager.');
 const primaryTabs = fs.readFileSync(path.join(root, 'src/navigation/primaryTabs.js'), 'utf8');
 assert.ok(!/Hábitos|Gastos/.test(primaryTabs), 'Hábitos y Gastos no deben aparecer en la navegación primaria visible.');
-assert.match(primaryTabs, /name: 'Nex AI'[\s\S]*?name: 'Inicio'[\s\S]*?name: 'Notas'[\s\S]*?name: 'Agenda'/, 'La barra principal debe mostrar Nex AI, Día a Día, Notas y Calendario en ese orden.');
+assert.match(primaryTabs, /name: 'Inicio'[\s\S]*?name: 'Notas'[\s\S]*?name: 'Agenda'/, 'La barra principal debe mostrar Día a Día, Notas y Calendario en ese orden.');
+assert.doesNotMatch(primaryTabs, /name: 'Nex AI'/, 'Nex AI conserva su ruta secundaria.');
 assert.match(fs.readFileSync(path.join(root, 'src/navigation/tabs.js'), 'utf8'), /export const HOME_TAB = 'Inicio'/, 'Día a Día debe seguir siendo la pantalla inicial, aunque Nex AI aparezca primero en la barra.');
 assert.ok(/onReady=/.test(navigation), 'Una ruta secundaria restaurada debe abrirse encima del pager principal.');
 assert.ok(/lastPrimaryRoute/.test(app), 'Al repetir el tutorial debe conservarse la página principal detrás de la secundaria restaurada.');

@@ -2,6 +2,7 @@ import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { AndroidImportance, AndroidNotificationVisibility, AndroidAudioUsage, AndroidAudioContentType } from 'expo-notifications';
 import { KEYS, mutateCollection } from './storage';
+import { routineStore } from './routineStore';
 import { todayKey } from '../utils/dates';
 import { colors } from '../theme/theme';
 
@@ -390,8 +391,16 @@ export const cancelAlarm = cancel;
  * Interactive actions ("✓ Completar" / "⏱ Posponer")
  * ------------------------------------------------------------------ */
 
-/** Collections that can hold a `notificationId`, so a snooze can keep the link alive. */
-const REMINDER_COLLECTIONS = [KEYS.events, KEYS.habits, KEYS.birthdays];
+// IDs are unique within a domain, not across imported collections.
+const RESPONSE_COLLECTIONS = {
+  event: [KEYS.events, 'notificationId'],
+  habit: [KEYS.habits, 'notificationId'],
+  birthday: [KEYS.birthdays, 'notificationId'],
+  class: [KEYS.activities, 'notificationId'],
+  'event-alarm': [KEYS.events, 'alarmNotificationId'],
+  'birthday-alarm': [KEYS.birthdays, 'alarmNotificationId'],
+  'note-alarm': [KEYS.notes, 'alarmNotificationId'],
+};
 
 /** Ticks today's habit without opening the app, then tells the UI about it. */
 async function completeHabit(itemId) {
@@ -407,14 +416,18 @@ async function completeHabit(itemId) {
   });
 }
 
-async function patchNotificationId(itemId, notificationId) {
-  for (const key of REMINDER_COLLECTIONS) {
-    const changed = await mutateCollection(key, items => {
-      if (!items.some(item => item.id === itemId)) return null;
-      return items.map(item => item.id === itemId ? { ...item, notificationId } : item);
-    });
-    if (changed) return;
+async function patchNotificationId(data, notificationId) {
+  if (data.kind === 'routine') {
+    if (!(await routineStore.hydrate()).ok) return false;
+    return (await routineStore.update(data.itemId, { alarmNotificationId: notificationId })).ok;
   }
+  const target = RESPONSE_COLLECTIONS[data.kind];
+  if (!target) return false;
+  const [key, field] = target;
+  return mutateCollection(key, items => {
+    if (!items.some(item => item.id === data.itemId)) return null;
+    return items.map(item => item.id === data.itemId ? { ...item, [field]: notificationId } : item);
+  });
 }
 
 /**
@@ -431,30 +444,41 @@ export async function handleNotificationResponse(response) {
   const request = response.notification?.request;
   const content = request?.content || {};
   const data = content.data || {};
+  if (data.source !== 'nexusday' || !request?.identifier) return;
   const responseId = `${request?.identifier || ''}:${actionId}`;
   if (handledResponses.has(responseId)) return;
   handledResponses.add(responseId);
+  let completed = false;
 
   try {
     if (actionId === ACTIONS.complete) {
-      if (data.itemId) await cancel(request.identifier);
       if (data.kind === 'habit' && data.itemId) await completeHabit(data.itemId);
+      if (data.itemId != null) await cancel(request.identifier);
+      completed = true;
       return;
     }
 
     if (actionId === ACTIONS.snooze) {
-      await cancel(request.identifier);
       const result = await scheduleAt({
         title: content.title,
         body: content.body,
         date: new Date(Date.now() + SNOOZE_MINUTES * 60000),
         data: { ...data, snoozed: true },
+        channelId: data.alarm ? ALARM_CHANNEL_ID : CHANNEL_ID,
       });
-      if (result.status === 'scheduled' && data.itemId) {
-        await patchNotificationId(data.itemId, result.id);
+      if (result.status !== 'scheduled') return;
+      try {
+        if (data.itemId == null || !await patchNotificationId(data, result.id)) throw new Error('notification-link-failed');
+      } catch (error) {
+        await cancel(result.id);
+        throw error;
       }
+      await cancel(request.identifier);
+      completed = true;
     }
   } catch (error) {
     console.warn('[notifications] could not run the notification action', error);
+  } finally {
+    if (!completed) handledResponses.delete(responseId);
   }
 }

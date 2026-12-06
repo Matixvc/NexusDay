@@ -64,19 +64,23 @@ export default function HabitsScreen() {
    * success haptic while *unmarking* stays silent: the vibration means "done", and a buzz on
    * every accidental un-tick would be pure noise.
    */
-  const toggleDay = useCallback((habit, dateKey) => {
-    const marks = Array.isArray(habit.marks) ? habit.marks : [];
-    const isMarking = !marks.includes(dateKey);
-    const next = isMarking ? [...marks, dateKey] : marks.filter((item) => item !== dateKey);
-    const patch = { marks: next.sort() };
-
-    // Ticking today retires the daily nudge: there is nothing left to remind about.
-    if (isMarking && dateKey === today) {
-      patch.notificationId = null;
-      dropReminder(habit);
-    }
-
-    updateHabit(habit.id, patch);
+  const toggleDay = useCallback(async (habit, dateKey) => {
+    let isMarking = false;
+    let reminderToDrop;
+    const saved = await updateHabit(habit.id, (current) => {
+      const marks = Array.isArray(current.marks) ? current.marks : [];
+      isMarking = !marks.includes(dateKey);
+      const next = isMarking ? [...marks, dateKey] : marks.filter((item) => item !== dateKey);
+      const patch = { marks: next.sort() };
+      if (isMarking && dateKey === today) {
+        patch.notificationId = null;
+        reminderToDrop = current;
+      }
+      return patch;
+    });
+    if (!saved) { setNotice('No se pudo guardar el progreso del hábito.'); return; }
+    if (reminderToDrop) await dropReminder(reminderToDrop);
+    setNotice(null);
     if (isMarking) successHaptic();
   }, [today, updateHabit]);
 
@@ -90,8 +94,16 @@ export default function HabitsScreen() {
   const chooseReminder = async (value) => {
     const habit = habits.find((item) => item.id === reminderId);
     if (!habit) return;
+    if (!await updateHabit(habit.id, { remindAt: value, notificationId: null })) {
+      setNotice('No se pudo guardar el aviso del hábito.');
+      return;
+    }
     const result = await syncHabitReminder({ ...habit, remindAt: value }, habit.notificationId);
-    updateHabit(habit.id, { remindAt: value, notificationId: result.notificationId });
+    if (result.notificationId && !await updateHabit(habit.id, { notificationId: result.notificationId })) {
+      await dropReminder(result);
+      setNotice('El aviso no pudo vincularse. Vuelve a intentarlo.');
+      return;
+    }
     setNotice(result.notice);
   };
 

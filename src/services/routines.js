@@ -123,13 +123,13 @@ export function createRoutineRepository({ read, write, createId }) {
     subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener); },
     async hydrate() {
       return enqueue(async () => {
-        if (state.hydrated) return { ok: true };
+        if (state.hydrated && !state.recoveryError) return { ok: true };
         try {
           const value = await read();
           if (!Array.isArray(value)) throw new Error('invalid-routines');
           const items = value.map(normalizeRoutine);
           if (new Set(items.map((item) => item.id)).size !== items.length) throw new Error('duplicate-id');
-          state = { ...state, items, hydrated: true, recoveryError: false };
+          state = { ...state, items, hydrated: true, recoveryError: false, restoreRecoveryError: false };
           notify();
           return { ok: true };
         } catch (error) {
@@ -176,11 +176,17 @@ export function createRoutineRepository({ read, write, createId }) {
         return persistNext(state.items.filter((item) => item.id !== id));
       });
     },
-    toggleCompletion(id, dateKey) {
+    toggleCompletion(id, dateKey, desiredCompleted) {
       return enqueue(async () => {
         if (!state.hydrated || state.recoveryError) return { ok: false, error: 'storage-not-ready' };
         const current = state.items.find((item) => item.id === id);
         if (!current) return { ok: false, error: 'routine-not-found' };
+        if (typeof desiredCompleted === 'boolean' && !isRoutineScheduledForDate(current, dateKey)) {
+          return { ok: false, error: 'routine-not-available' };
+        }
+        if (typeof desiredCompleted === 'boolean' && current.completedDates.includes(dateKey) === desiredCompleted) {
+          return { ok: true, item: current };
+        }
         let item;
         try { item = toggleRoutineCompletion(current, dateKey); }
         catch (error) { return { ok: false, error: error.message }; }

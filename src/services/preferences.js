@@ -1,3 +1,12 @@
+// Preference writes and ND-02 restore share this queue. Never acquire it from a
+// collection/routine lock: restore takes preferences -> routines -> collections.
+let preferenceQueue = Promise.resolve();
+export function withPreferenceLock(operation) {
+  const task = preferenceQueue.then(operation);
+  preferenceQueue = task.catch(() => undefined);
+  return task;
+}
+
 /** Reads a preference without making an unavailable store indistinguishable from a missing key. */
 export async function readPreference({ read, fallback = null }) {
   try {
@@ -18,17 +27,17 @@ export async function readPreference({ read, fallback = null }) {
 export function createPreferenceCoordinator({ initialValue, persist, publish }) {
   let confirmed = initialValue;
   let desired = initialValue;
-  let failedValue;
+  let failedRequest;
   let pending = 0;
   let disposed = false;
-  let queue = Promise.resolve();
+  let latestRequest = 0;
   const listeners = new Set();
 
   const snapshot = () => ({
     confirmed,
     desired,
     pending,
-    error: failedValue === undefined ? null : 'storage-write-failed',
+    error: failedRequest === undefined ? null : 'storage-write-failed',
   });
   const notify = () => {
     if (disposed) return;
@@ -36,48 +45,57 @@ export function createPreferenceCoordinator({ initialValue, persist, publish }) 
     listeners.forEach((listener) => listener(current));
   };
 
-  const enqueue = (requested) => {
+  const enqueue = (next) => {
+    let requested = typeof next === 'function' ? next(desired) : next;
+    const request = ++latestRequest;
     desired = requested;
     pending += 1;
     notify();
-    const task = queue.then(async () => {
+    return withPreferenceLock(async () => {
       let ok = false;
-      try { ok = await persist(requested) === true; }
+      try {
+        // Pure patches use the latest durable base, including preceding edits and restore.
+        if (typeof next === 'function') requested = next(confirmed);
+        ok = await persist(requested) === true;
+      }
       catch { ok = false; }
 
       pending -= 1;
       if (ok) {
         confirmed = requested;
-        failedValue = undefined;
+        failedRequest = undefined;
         if (!disposed) publish(requested);
       } else {
-        failedValue = requested;
+        failedRequest = next;
       }
-      if (desired === requested) desired = ok ? requested : confirmed;
+      if (request === latestRequest) desired = ok ? requested : confirmed;
       notify();
       return { ok, value: ok ? requested : confirmed };
     });
-    queue = task.catch(() => undefined);
-    return task;
+  };
+
+  const replaceConfirmed = (value) => {
+    confirmed = value;
+    desired = value;
+    failedRequest = undefined;
+    notify();
+    return true;
   };
 
   return {
     update(next) {
-      const requested = typeof next === 'function' ? next(desired) : next;
-      return enqueue(requested);
+      return enqueue(next);
     },
     retry() {
-      if (failedValue === undefined) return Promise.resolve({ ok: true, value: confirmed });
-      return enqueue(failedValue);
+      if (failedRequest === undefined) return Promise.resolve({ ok: true, value: confirmed });
+      return enqueue(failedRequest);
     },
     replace(value) {
       if (pending) return false;
-      confirmed = value;
-      desired = value;
-      failedValue = undefined;
-      notify();
-      return true;
+      return replaceConfirmed(value);
     },
+    // Only after a successful transaction while withPreferenceLock is held.
+    replaceWithinLock: replaceConfirmed,
     getSnapshot: snapshot,
     subscribe(listener) {
       listeners.add(listener);

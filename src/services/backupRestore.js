@@ -128,6 +128,20 @@ export function validateBackup(parsed) {
   return null;
 }
 
+/** The context accepts a flat snapshot; the file format separates preferences from domains. */
+export function validateRestoreSnapshot(snapshot) {
+  if (!snapshot || typeof snapshot !== 'object' || Array.isArray(snapshot)) return 'invalid-document';
+  const { settings, userName, tabConfig, ...collections } = snapshot;
+  const document = {
+    app: 'NexusDay',
+    collections: Object.fromEntries(Object.entries(collections).filter(([, value]) => value !== undefined)),
+  };
+  if (settings !== undefined) document.settings = settings;
+  if (userName !== undefined) document.userName = userName;
+  if (tabConfig !== undefined) document.tabConfig = tabConfig;
+  return validateBackup(document);
+}
+
 /** Converts picker/read/parse outcomes into safe import states without writing anything. */
 export function prepareBackupImport(picked, readText) {
   if (picked?.status === 'cancel') return { status: 'cancel' };

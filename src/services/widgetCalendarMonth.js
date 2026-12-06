@@ -1,5 +1,5 @@
-import { birthdayOccursOn } from './birthdayDates';
-import { toDateKey } from '../utils/dates';
+import { birthdayDateKeyForYear } from './birthdayDates';
+import { toDateKey, weekdayIndex } from '../utils/dates';
 
 const pad = (value) => String(value).padStart(2, '0');
 const keyFor = (year, month, day) => `${year}-${pad(month + 1)}-${pad(day)}`;
@@ -22,25 +22,52 @@ export function buildMonthGrid(year, month, { weekStartsOn = 1 } = {}) {
 
 export function buildMonthlyCalendarSnapshot({ activities = [], events = [], birthdays = [], now = new Date(), visibleYear = now.getFullYear(), visibleMonth = now.getMonth(), selectedDateKey = toDateKey(now), categories = ['events', 'classes', 'birthdays', 'reminders'] } = {}) {
   const enabled = new Set(categories);
-  const agendaFor = (dateKey) => {
-    const selected = new Date(`${dateKey}T12:00:00`);
-    const result = [];
-    if (enabled.has('classes')) activities.filter((item) => Number(item?.day) === selected.getDay() && !item?.suspended?.[dateKey]).forEach((item) => result.push({ id: item.id, kind: 'class', time: item.start || '', title: item.title || item.name || 'Clase' }));
-    if (enabled.has('events')) events.filter((item) => item?.dateKey === dateKey).forEach((item) => result.push({ id: item.id, kind: 'event', time: item.time || '', title: item.title || item.name || 'Evento' }));
-    if (enabled.has('birthdays')) birthdays.filter((item) => birthdayOccursOn(item, dateKey)).forEach((item) => result.push({ id: item.id, kind: 'birthday', time: item.time || '', title: item.name || 'Cumpleaños' }));
-    return result.sort((a, b) => String(a.time).localeCompare(String(b.time)) || a.title.localeCompare(b.title));
-  };
-  const cells = buildMonthGrid(visibleYear, visibleMonth).map((cell) => {
-    const date = new Date(`${cell.dateKey}T12:00:00`);
+  const grid = buildMonthGrid(visibleYear, visibleMonth);
+  const eventsByDate = groupBy(events, item => item?.dateKey);
+  const classesByDay = groupBy(activities, item => Number(item?.day));
+  const birthdaysByDate = new Map();
+  if (enabled.has('birthdays')) {
+    const years = new Set([...grid.map(cell => Number(cell.dateKey.slice(0, 4))), Number(selectedDateKey.slice(0, 4))]);
+    for (const year of years) {
+      for (const birthday of birthdays) {
+        const key = birthdayDateKeyForYear(birthday, year);
+        if (!key) continue;
+        if (!birthdaysByDate.has(key)) birthdaysByDate.set(key, []);
+        birthdaysByDate.get(key).push(birthday);
+      }
+    }
+  }
+  const contentFor = (dateKey) => {
+    const day = weekdayIndex(new Date(`${dateKey}T12:00:00`));
+    const classes = enabled.has('classes') ? (classesByDay.get(day) || []).filter(item => !item?.suspended?.[dateKey]) : [];
+    const datedEvents = eventsByDate.get(dateKey) || [];
+    const visibleEvents = enabled.has('events') ? datedEvents : [];
+    const datedBirthdays = birthdaysByDate.get(dateKey) || [];
     const markers = [];
-    if (enabled.has('classes') && activities.some((item) => Number(item?.day) === date.getDay() && !item?.suspended?.[cell.dateKey])) markers.push('classes');
-    if (enabled.has('events') && events.some((item) => item?.dateKey === cell.dateKey)) markers.push('events');
-    if (enabled.has('birthdays') && birthdays.some((item) => birthdayOccursOn(item, cell.dateKey))) markers.push('birthdays');
-    if (enabled.has('reminders') && events.some((item) => item?.dateKey === cell.dateKey && (item?.leadMinutes != null || item?.alarmLeadMinutes != null))) markers.push('reminders');
-    return { ...cell, markers, agenda: agendaFor(cell.dateKey) };
-  });
-  const agenda = agendaFor(selectedDateKey);
+    if (classes.length) markers.push('classes');
+    if (visibleEvents.length) markers.push('events');
+    if (datedBirthdays.length) markers.push('birthdays');
+    if (enabled.has('reminders') && datedEvents.some(item => (item?.leadMinutes != null && item.leadMinutes >= 0) || item?.alarmLeadMinutes != null)) markers.push('reminders');
+    const agenda = [
+      ...classes.map(item => ({ id: item.id, kind: 'class', time: item.start || '', title: item.title || item.name || 'Clase' })),
+      ...visibleEvents.map(item => ({ id: item.id, kind: 'event', time: item.time || '', title: item.title || item.name || 'Evento' })),
+      ...datedBirthdays.map(item => ({ id: item.id, kind: 'birthday', time: item.time || '', title: item.name || 'Cumpleaños' })),
+    ].sort((a, b) => String(a.time).localeCompare(String(b.time)) || a.title.localeCompare(b.title));
+    return { markers, agenda };
+  };
+  const cells = grid.map(cell => ({ ...cell, ...contentFor(cell.dateKey) }));
+  const agenda = cells.find(cell => cell.dateKey === selectedDateKey)?.agenda || contentFor(selectedDateKey).agenda;
   return { todayDateKey: toDateKey(now), visibleYear, visibleMonth, monthLabel: new Intl.DateTimeFormat('es', { month: 'long', year: 'numeric' }).format(new Date(visibleYear, visibleMonth, 1, 12)), selectedDateKey, cells, agenda, updatedAt: now.getTime() };
+}
+
+function groupBy(items, keyForItem) {
+  const groups = new Map();
+  for (const item of items) {
+    const key = keyForItem(item);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(item);
+  }
+  return groups;
 }
 
 export function buildCalendarWidgetWindow(input = {}) {

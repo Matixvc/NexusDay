@@ -11,10 +11,12 @@ const tutorialGuide = read('src/services/tutorialGuide.js');
 const settings = read('src/screens/SettingsScreen.js');
 const nexAi = read('src/screens/NexAiPreviewScreen.js');
 
-assert.match(primary, /name: 'Nex AI'[\s\S]*?name: 'Inicio'[\s\S]*?name: 'Notas'[\s\S]*?name: 'Agenda'/);
+assert.match(primary, /name: 'Inicio'[\s\S]*?name: 'Notas'[\s\S]*?name: 'Agenda'/);
+assert.doesNotMatch(primary, /name: 'Nex AI'/);
 assert.match(tabCatalog, /export const HOME_TAB = 'Inicio'/);
 assert.match(tabCatalog, /name: 'Nexus AI'[\s\S]*?component: AssistantScreen/, 'La ruta histórica del asistente local debe mantenerse registrada.');
-assert.match(tabCatalog, /'Nex AI': NexAiPreviewScreen/);
+assert.match(tabCatalog, /name: 'Nex AI'[^\n]*component: NexAiPreviewScreen/);
+assert.match(settings, /navigation.navigate\('Nex AI'\)/);
 
 const slideKeys = [...tutorialGuide.matchAll(/key: '([^']+)'/g)].slice(0, 5).map((match) => match[1]);
 assert.deepEqual(slideKeys, ['welcome', 'day', 'notes', 'calendar', 'personalize']);
@@ -57,4 +59,4 @@ for (const asset of assets) {
 assert.ok(totalBytes < 1_500_000, 'La segunda biblioteca debe conservar un peso moderado para la APK.');
 assert.equal((read('docs/nex-u11-assets-catalog.md').match(/^\| [^|]+\| `assets\/nex\/u11\//gm) || []).length, 20);
 
-console.log(`OK: tutorial de ${slideKeys.length} pasos, navegación de cuatro destinos y ${assets.length} assets (${totalBytes} bytes).`);
+console.log(`OK: tutorial de ${slideKeys.length} pasos, navegación de tres destinos y ${assets.length} assets (${totalBytes} bytes).`);

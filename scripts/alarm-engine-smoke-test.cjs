@@ -56,7 +56,18 @@ const expoNotifications = {
 
 stub('react-native', { Platform: { OS: 'android' } });
 stub('expo-notifications', expoNotifications);
-stub('../src/services/storage', { KEYS: {}, mutateCollection: async () => true });
+const collections = new Map();
+let failWrite = false;
+stub('../src/services/storage', {
+  KEYS: Object.fromEntries(['events', 'habits', 'birthdays', 'notes', 'activities', 'routines'].map(key => [key, key])),
+  mutateCollection: async (key, transform) => {
+    if (failWrite) throw new Error('synthetic write failure');
+    const next = transform(collections.get(key) || []);
+    if (!next) return false;
+    collections.set(key, next);
+    return true;
+  },
+});
 stub('../src/utils/dates', { todayKey: () => '2099-01-01' });
 stub('../src/theme/theme', { colors: { accent: '#8265F5' } });
 
@@ -137,6 +148,36 @@ for (const relativePath of [
   console.warn = originalWarn;
   assert.equal(failed.status, 'error');
   assert.equal(failed.precision, 'approximate');
+
+  failScheduling = false;
+  collections.set('events', [{ id: 'shared', notificationId: 'event-original' }]);
+  collections.set('birthdays', [{ id: 'shared', notificationId: 'birthday-original' }]);
+  const response = (identifier, kind, itemId, actionIdentifier = 'snooze', alarm = false) => ({
+    actionIdentifier, notification: { request: { identifier, content: {
+      title: 'Fixture', body: 'Synthetic', data: { source: 'nexusday', kind, itemId, alarm },
+    } } },
+  });
+  await alarms.handleNotificationResponse(response('birthday-original', 'birthday', 'shared'));
+  assert.equal(collections.get('events')[0].notificationId, 'event-original', 'Snooze must not overwrite an unrelated domain sharing the same ID.');
+  assert.notEqual(collections.get('birthdays')[0].notificationId, 'birthday-original');
+
+  collections.set('notes', [{ id: 'note', alarmNotificationId: 'note-original' }]);
+  await alarms.handleNotificationResponse(response('note-original', 'note-alarm', 'note', 'snooze', true));
+  assert.notEqual(collections.get('notes')[0].alarmNotificationId, 'note-original');
+  assert.equal(collections.get('notes')[0].notificationId, undefined);
+
+  const beforeRetry = scheduled.length;
+  const retryResponse = response('retry-original', 'birthday', 'shared');
+  failWrite = true;
+  console.warn = () => {};
+  await alarms.handleNotificationResponse(retryResponse);
+  console.warn = originalWarn;
+  assert.equal(scheduled.length, beforeRetry, 'Failed links must not leave a scheduled orphan.');
+  failWrite = false;
+  await alarms.handleNotificationResponse(retryResponse);
+  assert.equal(scheduled.length, beforeRetry + 1, 'A failed response remains retryable.');
+  await alarms.handleNotificationResponse(retryResponse);
+  assert.equal(scheduled.length, beforeRetry + 1, 'A confirmed response is idempotent.');
 
   console.log('alarm-engine-smoke-test: cálculo, permisos, privacidad, cancelación y reconciliación verificados');
 })().catch((error) => { console.error(error); process.exitCode = 1; });

@@ -3,9 +3,10 @@ import { PRIMARY_TABS } from './primaryTabs';
 /** Route labels and lock rules without importing screens or the navigator catalog. */
 export const TAB_METADATA = [
   ...PRIMARY_TABS.map((tab) => ({ ...tab, locked: tab.name === 'Inicio' })),
+  { name: 'Nex AI', label: 'Nex AI', glyph: 'ai' },
   { name: 'Horario', label: 'Horario', glyph: 'schedule' },
-  { name: 'CumpleaÃ±os', label: 'Cumple', glyph: 'birthdays' },
-  { name: 'HÃ¡bitos', label: 'HÃ¡bitos', glyph: 'habit' },
+  { name: 'Cumpleaños', label: 'Cumple', glyph: 'birthdays' },
+  { name: 'Hábitos', label: 'Hábitos', glyph: 'habit' },
   { name: 'Gastos', label: 'Gastos', glyph: 'money' },
   { name: 'Nexus AI', label: 'Nexus AI', glyph: 'ai' },
   { name: 'Ajustes', label: 'Ajustes', glyph: 'settings', locked: true },
