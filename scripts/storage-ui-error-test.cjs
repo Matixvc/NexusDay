@@ -76,3 +76,129 @@ test('HabitsScreen passes removeHabit false to ConfirmSheet', async () => {
   });
   assert.equal(await onConfirm(), false);
 });
+
+test('routine alarm cleanup failure keeps the editor and does not claim the alarm is disabled', async () => {
+  const notices = [];
+  const forms = [];
+  const save = callback('screens/RoutinesScreen.js', 'save', {
+    routinesBusy: false,
+    savingRef: { current: false },
+    form: {
+      id: 'routine', name: 'Rutina', description: '', icon: 'checkCircle', color: 'violet',
+      weekdays: [1], startTime: '10:00', endTime: '', enabled: true,
+      alarmEnabled: true, alarmLeadMinutes: 15,
+    },
+    routines: [{ id: 'routine', alarmLeadMinutes: 15 }],
+    normalizeAlarmLead: () => 15,
+    updateRoutine: async (_id, patch) => patch.alarmLeadMinutes === null
+      ? { ok: false }
+      : { ok: true, item: { id: 'routine' } },
+    createRoutine: async () => ({ ok: true, item: { id: 'routine' } }),
+    syncRoutineAlarm: async () => ({ alarmNotificationId: null, notice: null }),
+    operationMessage: () => 'falló',
+    setNotice: (message) => notices.push(message),
+    setForm: (value) => forms.push(value),
+  });
+
+  await save();
+  assert.deepEqual(notices, ['La rutina se guardó, pero no se pudo actualizar el aviso']);
+  assert.deepEqual(forms, []);
+});
+
+test('restore routine alarm patch failure does not publish partial snapshot', async () => {
+  const published = [];
+  const cancelled = [];
+  const restoreBackup = callback('context/AppDataContext.js', 'restoreBackup', {
+    withPreferenceLock: (operation) => operation(),
+    routines: {
+      recoveryError: false,
+      runExclusive: (operation) => operation({ items: [], setSnapshot: (value) => published.push(value) }),
+    },
+    withCollectionLock: (operation) => operation(),
+    validateRestoreSnapshot: () => null,
+    completeBackupCollections: () => ({
+      activities: [], events: [], birthdays: [], notes: [], habits: [], expenses: [],
+      routines: [{ id: 'routine', alarmNotificationId: null }],
+    }),
+    loadJSON: async () => [],
+    KEYS: {
+      activities: 'activities', events: 'events', birthdays: 'birthdays', notes: 'notes',
+      habits: 'habits', expenses: 'expenses', routines: 'routines', settings: 'settings',
+      userName: 'userName', tabConfig: 'tabConfig',
+    },
+    preferenceCoordinators: {
+      settings: { getSnapshot: () => ({ confirmed: {} }), replaceWithinLock: () => {} },
+      userName: { replaceWithinLock: () => {} },
+      tabConfig: { replaceWithinLock: () => {} },
+    },
+    activities: { replaceAll: () => {} },
+    events: { replaceAll: () => {} },
+    birthdays: { replaceAll: () => {} },
+    notes: { replaceAll: () => {} },
+    habits: { replaceAll: () => {} },
+    expenses: { replaceAll: () => {} },
+    persistRestoreSnapshot: async () => {},
+    Notif: { cancelAlarm: async () => {}, cancel: async (id) => cancelled.push(id) },
+    resyncReminders: async () => ({
+      eventPatches: [], birthdayPatches: [], habitPatches: [], activityPatches: [],
+      eventAlarmPatches: [], birthdayAlarmPatches: [], noteAlarmPatches: [],
+      routinePatches: [{ id: 'routine', alarmNotificationId: 'alarm' }],
+      failures: [],
+    }),
+    mutateLockedCollection: async () => false,
+  });
+
+  const result = await restoreBackup({ routines: [] });
+  assert.deepEqual(published, [[{ id: 'routine', alarmNotificationId: null }]]);
+  assert.deepEqual(cancelled, ['alarm']);
+  assert.deepEqual(result, { dataRestored: true, notificationsRecreated: false });
+});
+
+test('restore routine alarm patch success publishes the complete snapshot', async () => {
+  const published = [];
+  const restoreBackup = callback('context/AppDataContext.js', 'restoreBackup', {
+    withPreferenceLock: (operation) => operation(),
+    routines: {
+      recoveryError: false,
+      runExclusive: (operation) => operation({ items: [], setSnapshot: (value) => published.push(value) }),
+    },
+    withCollectionLock: (operation) => operation(),
+    validateRestoreSnapshot: () => null,
+    completeBackupCollections: () => ({
+      activities: [], events: [], birthdays: [], notes: [], habits: [], expenses: [],
+      routines: [{ id: 'routine', alarmNotificationId: null }],
+    }),
+    loadJSON: async () => [],
+    KEYS: {
+      activities: 'activities', events: 'events', birthdays: 'birthdays', notes: 'notes',
+      habits: 'habits', expenses: 'expenses', routines: 'routines', settings: 'settings',
+      userName: 'userName', tabConfig: 'tabConfig',
+    },
+    preferenceCoordinators: {
+      settings: { getSnapshot: () => ({ confirmed: {} }), replaceWithinLock: () => {} },
+      userName: { replaceWithinLock: () => {} },
+      tabConfig: { replaceWithinLock: () => {} },
+    },
+    activities: { replaceAll: () => {} },
+    events: { replaceAll: () => {} },
+    birthdays: { replaceAll: () => {} },
+    notes: { replaceAll: () => {} },
+    habits: { replaceAll: () => {} },
+    expenses: { replaceAll: () => {} },
+    persistRestoreSnapshot: async () => {},
+    Notif: { cancelAlarm: async () => {}, cancel: async () => {} },
+    resyncReminders: async () => ({
+      eventPatches: [], birthdayPatches: [], habitPatches: [], activityPatches: [],
+      eventAlarmPatches: [], birthdayAlarmPatches: [], noteAlarmPatches: [],
+      routinePatches: [{ id: 'routine', alarmNotificationId: 'alarm' }],
+      failures: [],
+    }),
+    mutateLockedCollection: async (_key, transform) => Boolean(transform([])),
+  });
+
+  const result = await restoreBackup({ routines: [] });
+  assert.equal(published.length, 2);
+  assert.deepEqual(published[0], [{ id: 'routine', alarmNotificationId: null }]);
+  assert.deepEqual(published[1], [{ id: 'routine', alarmNotificationId: 'alarm' }]);
+  assert.deepEqual(result, { dataRestored: true, notificationsRecreated: true });
+});

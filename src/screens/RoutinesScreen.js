@@ -137,7 +137,11 @@ export default function RoutinesScreen({ navigation, route }) {
       if (!result?.ok) { setNotice(operationMessage(result?.error)); return; }
       const alarm = await syncRoutineAlarm(result.item, previous?.alarmNotificationId);
       if (lead != null && !alarm.alarmNotificationId) {
-        await updateRoutine(result.item.id, { alarmLeadMinutes: null, alarmNotificationId: null });
+        const cleaned = await updateRoutine(result.item.id, { alarmLeadMinutes: null, alarmNotificationId: null });
+        if (!cleaned?.ok) {
+          setNotice('La rutina se guardó, pero no se pudo actualizar el aviso');
+          return;
+        }
         setForm({ ...result.item, alarmEnabled: false, alarmLeadMinutes: null, alarmNotificationId: null, customAlarmLead: '' });
         setNotice(alarm.notice || 'La rutina se guardó, pero la alarma no pudo activarse.');
         return;
@@ -146,7 +150,11 @@ export default function RoutinesScreen({ navigation, route }) {
         const linked = await updateRoutine(result.item.id, { alarmNotificationId: alarm.alarmNotificationId });
         if (!linked?.ok) {
           await cancelAlarm(alarm.alarmNotificationId);
-          await updateRoutine(result.item.id, { alarmLeadMinutes: null, alarmNotificationId: null });
+          const cleaned = await updateRoutine(result.item.id, { alarmLeadMinutes: null, alarmNotificationId: null });
+          if (!cleaned?.ok) {
+            setNotice('La rutina se guardó, pero no se pudo actualizar el aviso');
+            return;
+          }
           setNotice('La rutina se guardó, pero la alarma no pudo vincularse y quedó desactivada.');
           return;
         }
@@ -181,7 +189,11 @@ export default function RoutinesScreen({ navigation, route }) {
     }
     const alarm = await syncRoutineAlarm(saved.item, null);
     if (saved.item.alarmLeadMinutes != null && !alarm.alarmNotificationId) {
-      await updateRoutine(routine.id, { alarmLeadMinutes: null, alarmNotificationId: null });
+      const cleaned = await updateRoutine(routine.id, { alarmLeadMinutes: null, alarmNotificationId: null });
+      if (!cleaned?.ok) {
+        setNotice('La rutina se guardó, pero no se pudo actualizar el aviso');
+        return;
+      }
       setNotice(alarm.notice || 'La rutina se reanudó, pero la alarma no pudo activarse.');
       return;
     }
@@ -189,7 +201,11 @@ export default function RoutinesScreen({ navigation, route }) {
       const linked = await updateRoutine(routine.id, { alarmNotificationId: alarm.alarmNotificationId });
       if (!linked?.ok) {
         await cancelAlarm(alarm.alarmNotificationId);
-        await updateRoutine(routine.id, { alarmLeadMinutes: null, alarmNotificationId: null });
+        const cleaned = await updateRoutine(routine.id, { alarmLeadMinutes: null, alarmNotificationId: null });
+        if (!cleaned?.ok) {
+          setNotice('La rutina se guardó, pero no se pudo actualizar el aviso');
+          return;
+        }
         setNotice('La rutina se reanudó, pero la alarma no pudo vincularse y quedó desactivada.');
         return;
       }
@@ -216,7 +232,11 @@ export default function RoutinesScreen({ navigation, route }) {
     if (!result?.ok) { setNotice(operationMessage(result?.error)); return; }
     const alarm = await syncRoutineAlarm(result.item, routine.alarmNotificationId);
     if (result.item.alarmLeadMinutes != null && !alarm.alarmNotificationId) {
-      await updateRoutine(routine.id, { alarmLeadMinutes: null, alarmNotificationId: null });
+      const cleaned = await updateRoutine(routine.id, { alarmLeadMinutes: null, alarmNotificationId: null });
+      if (!cleaned?.ok) {
+        setNotice('La rutina se guardó, pero no se pudo actualizar el aviso');
+        return;
+      }
       setNotice(alarm.notice || 'El progreso se guardó, pero la alarma quedó desactivada.');
       return;
     }
@@ -224,7 +244,11 @@ export default function RoutinesScreen({ navigation, route }) {
       const linked = await updateRoutine(routine.id, { alarmNotificationId: alarm.alarmNotificationId });
       if (!linked?.ok) {
         await cancelAlarm(alarm.alarmNotificationId);
-        await updateRoutine(routine.id, { alarmLeadMinutes: null, alarmNotificationId: null });
+        const cleaned = await updateRoutine(routine.id, { alarmLeadMinutes: null, alarmNotificationId: null });
+        if (!cleaned?.ok) {
+          setNotice('La rutina se guardó, pero no se pudo actualizar el aviso');
+          return;
+        }
         setNotice('El progreso se guardó, pero la alarma no pudo vincularse.');
         return;
       }

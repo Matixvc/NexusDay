@@ -341,7 +341,8 @@ export function AppDataProvider({ children }) {
           const patchedRoutines = restoredRoutines.map((item) => (
             alarmIds.has(item.id) ? { ...item, alarmNotificationId: alarmIds.get(item.id) } : item
           ));
-          await mutateLockedCollection(KEYS.routines, () => patchedRoutines);
+          const committed = await mutateLockedCollection(KEYS.routines, () => patchedRoutines);
+          if (!committed) throw new Error('RESTORE_ROUTINE_ALARM_PATCH_FAILED');
           setSnapshot(patchedRoutines);
         }
         return { dataRestored: true, notificationsRecreated: patches.failures.length === 0 };
