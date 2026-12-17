@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { recoverRestoreTransaction, runRestoreTransaction } from './backupRestore';
 import { readPreference } from './preferences';
+import { report, storageErrorCode } from './storageErrors';
 
 const NAMESPACE = '@nexusday/v1';
 
@@ -150,6 +151,7 @@ export async function removeKey(key) {
     return true;
   } catch (error) {
     console.warn(`[storage] could not remove ${key}`, error);
+    report(storageErrorCode(error));
     return false;
   }
 }
@@ -167,6 +169,7 @@ export async function loadValue(key, fallback = null) {
     return parsed == null ? fallback : parsed;
   } catch (error) {
     console.warn(`[storage] could not read ${key}`, error);
+    report(storageErrorCode(error, 'UNKNOWN'));
     return fallback;
   }
 }
@@ -191,6 +194,7 @@ export async function saveValue(key, value) {
     return true;
   } catch (error) {
     console.warn(`[storage] could not write ${key}`, error);
+    report(storageErrorCode(error));
     return false;
   }
 }

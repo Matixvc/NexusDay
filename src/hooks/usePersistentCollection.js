@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { loadJSON, mutateCollection, subscribeCollection, withCollectionLock } from '../services/storage';
+import { report, storageErrorCode } from '../services/storageErrors';
 import { uid } from '../utils/dates';
 
 export function usePersistentCollection(key) {
@@ -27,7 +28,10 @@ export function usePersistentCollection(key) {
   const commit = useCallback(async (transform) => {
     if (!hydrated || recoveryError) return false;
     try { return await mutateCollection(key, transform); }
-    catch { return false; }
+    catch (error) {
+      report(storageErrorCode(error));
+      return false;
+    }
   }, [key, hydrated, recoveryError]);
 
   const create = useCallback(async (data) => {
