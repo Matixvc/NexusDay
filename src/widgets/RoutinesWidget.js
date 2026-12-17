@@ -5,9 +5,6 @@ import { background, fillMaxSize, fillMaxWidth, paddingAll } from '@expo/ui/jetp
 function RoutinesWidget(props, environment) {
   'widget';
   const dark = environment?.colorScheme !== 'light';
-  const width = environment?.widgetSize?.width || 240;
-  const height = environment?.widgetSize?.height || 240;
-  const compact = width < 220 || height < 190;
   const fallback = dark
     ? { background: '#151A1E', surface: '#151A1E', text: '#F2F7F8', textMuted: '#A8B7BC', accent: '#C4B5FD', accentText: '#0A0A0A', border: '#304047', success: '#B8F2D0', danger: '#FFB4AB' }
     : { background: '#F4F7F8', surface: '#F4F7F8', text: '#172126', textMuted: '#5C6A70', accent: '#6546D7', accentText: '#FFFFFF', border: '#D9DFEA', success: '#176756', danger: '#A32230' };
@@ -15,34 +12,35 @@ function RoutinesWidget(props, environment) {
   const items = (Array.isArray(props?.items) ? props.items : []).filter(item => item && typeof item === 'object')
     .slice().sort((a, b) => Number(Boolean(a.completed)) - Number(Boolean(b.completed)));
   const progress = Number.isFinite(Number(props?.progress)) ? Math.max(0, Math.min(1, Number(props.progress))) : 0;
-  const pageSize = Math.max(1, Math.min(5, Math.floor((height - 160) / 44)));
-  const pageCount = Math.max(1, Math.ceil(items.length / pageSize));
-  const requestedPage = Number.isFinite(Number(props?.page)) ? Math.floor(Number(props.page)) : 0;
-  const page = Math.max(0, Math.min(pageCount - 1, requestedPage));
-  const visible = items.slice(page * pageSize, (page + 1) * pageSize);
+  const primary = items[0] || null;
+  const error = Boolean(props?.actionError);
+  const empty = props?.status === 'empty' || !primary;
   return (
-    <Column verticalArrangement="spaceBetween" modifiers={[fillMaxSize(), paddingAll(14), background(palette.background)]}>
-      <Column modifiers={[paddingAll(4)]}>
-        <Text color={palette.accent} fontSize={12} fontWeight="700">Rutinas</Text>
-        <Text color={palette.textMuted} fontSize={12}>{props?.completedCount || 0} de {props?.total || 0} completadas</Text>
-      </Column>
-      <LinearProgressIndicator progress={progress} color={palette.accent} trackColor={palette.border} modifiers={[fillMaxWidth()]} />
-      {props?.actionStatus === 'pending' ? <Text color={palette.accent} fontSize={12}>Guardando cambio…</Text> : null}
-      {props?.actionError ? <Text color={palette.danger} fontSize={12}>No se guardó · Reintenta</Text> : null}
-      {props?.status === 'empty' ? (
-        <Column><Text color={palette.text} fontSize={18} fontWeight="700">Día libre</Text></Column>
-      ) : compact ? (
-        <Column><Text color={palette.text} fontSize={24} fontWeight="700">{Math.round(progress * 100)}%</Text><Text color={palette.textMuted} fontSize={13}>Completado hoy</Text></Column>
+    <Column verticalArrangement="spaceBetween" modifiers={[fillMaxSize(), paddingAll(8), background(palette.background)]}>
+      {error ? (
+        <Column>
+          <Text color={palette.danger} fontSize={16} fontWeight="700" maxLines={1} overflow="ellipsis">No se pudo guardar</Text>
+          <Text color={palette.textMuted} fontSize={11} maxLines={1} overflow="ellipsis">Reintenta desde la rutina</Text>
+        </Column>
+      ) : empty ? (
+        <Column>
+          <Text color={palette.text} fontSize={16} fontWeight="700" maxLines={1} overflow="ellipsis">Día libre</Text>
+          <Text color={palette.textMuted} fontSize={11} maxLines={1} overflow="ellipsis">Sin rutinas hoy</Text>
+        </Column>
       ) : (
         <Column>
-          {visible.map((item) => (
-            <TextButton key={item.id} target={item.target} onClick={() => ({ ...props, actionStatus: 'pending', actionError: null })}>
-              <Column modifiers={[paddingAll(8)]}><Text textDecoration={item.completed ? 'lineThrough' : 'none'} color={item.completed ? palette.textMuted : palette.text} fontSize={13} maxLines={1} overflow="ellipsis">{item.completed ? '✓ ' : '○ '}{item.name}</Text></Column>
-            </TextButton>
-          ))}
+          <Text color={palette.text} fontSize={24} fontWeight="700" maxLines={1} overflow="ellipsis">{Math.round(progress * 100)}%</Text>
+          <LinearProgressIndicator progress={progress} color={palette.accent} trackColor={palette.border} modifiers={[fillMaxWidth()]} />
         </Column>
       )}
-      {!compact && pageCount > 1 ? <TextButton onClick={() => ({ ...props, page: (page + 1) % pageCount })}><Column modifiers={[paddingAll(8)]}><Text color={palette.accent} fontSize={12}>Siguiente · {page + 1}/{pageCount}</Text></Column></TextButton> : <TextButton target="nexopen|routines|today"><Column modifiers={[paddingAll(8)]}><Text color={palette.accent} fontSize={12}>Ver rutinas</Text></Column></TextButton>}
+      {!empty ? (
+        <TextButton target={primary.target} onClick={() => ({ ...props, actionStatus: 'pending', actionError: null })}>
+          <Text textDecoration={primary.completed ? 'lineThrough' : 'none'} color={primary.completed ? palette.textMuted : palette.text} fontSize={12} maxLines={1} overflow="ellipsis">{primary.completed ? 'Marcar pendiente · ' : 'Marcar · '}{primary.name}</Text>
+        </TextButton>
+      ) : null}
+      <TextButton target="nexopen|routines|today">
+        <Text color={palette.accent} fontSize={12} fontWeight="700" maxLines={1} overflow="ellipsis">Ver todas</Text>
+      </TextButton>
     </Column>
   );
 }

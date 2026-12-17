@@ -8,33 +8,41 @@ function DayWidget(props, environment) {
   const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   const stale = props?.dateKey !== today;
   const dark = environment?.colorScheme !== 'light';
-  const width = environment?.widgetSize?.width || 240;
-  const height = environment?.widgetSize?.height || 240;
   const fallback = dark
     ? { background: '#151A1E', surface: '#151A1E', text: '#F2F7F8', textMuted: '#A8B7BC', accent: '#C4B5FD', accentText: '#0A0A0A', border: '#304047', success: '#B8F2D0', danger: '#FFB4AB' }
     : { background: '#F4F7F8', surface: '#F4F7F8', text: '#172126', textMuted: '#5C6A70', accent: '#6546D7', accentText: '#FFFFFF', border: '#D9DFEA', success: '#176756', danger: '#A32230' };
   const palette = { ...fallback, ...(props?.palette || {}) };
   const items = Array.isArray(props?.items) ? props.items : [];
+  const nextItem = items.find((item) => item && !item.finished)
+    || (props?.nextClass ? { kind: 'class', time: props.nextClass.start, title: props.nextClass.title || 'Próxima clase' } : null)
+    || (props?.nextEvent ? { kind: 'event', time: props.nextEvent.time, title: props.nextEvent.title || 'Próximo evento' } : null);
+  const pendingCount = Number.isFinite(Number(props?.pendingCount))
+    ? Number(props.pendingCount)
+    : (Number.isFinite(Number(props?.pendingRoutineCount))
+      ? Number(props.pendingRoutineCount)
+      : items.filter((item) => item && !item.finished).length);
+  const error = props?.status === 'error';
+  const empty = props?.status === 'empty' || (!stale && !error && !nextItem);
   return (
-    <Column verticalArrangement="spaceBetween" modifiers={[fillMaxSize(), paddingAll(14), background(palette.background)]}>
-      <Text color={palette.accent} fontSize={12} fontWeight="700" maxLines={1} overflow="ellipsis">Mi día</Text>
-      <Text color={palette.textMuted} fontSize={12} maxLines={1}>{props?.dateLabel || today}</Text>
-      {stale ? (
-        <Column><Text color={palette.text} fontSize={17} fontWeight="700" maxLines={1}>Datos pendientes</Text><Text color={palette.textMuted} fontSize={13}>Abre la app para actualizar.</Text></Column>
-      ) : props?.status === 'empty' ? (
-        <Text color={palette.text} fontSize={18} fontWeight="700">Día libre</Text>
-      ) : items.length ? (
-        <Column>{items.slice(0, Math.max(1, Math.min(width >= 330 ? 6 : 4, Math.floor((height - 90) / 28)))).map((item) => (
-          <Text textDecoration={item.kind === 'routine' && item.finished ? 'lineThrough' : 'none'} key={`${item.kind}-${item.id}`} color={item.finished ? palette.textMuted : palette.text} fontSize={13} maxLines={2} overflow="ellipsis">{item.kind === 'class' ? 'Clase · ' : item.kind === 'routine' ? 'Rutina · ' : 'Evento · '}{item.time ? `${item.time} · ` : ''}{item.title}{item.finished && item.kind !== 'routine' ? ' · Pasada' : ''}</Text>
-        ))}</Column>
+    <Column verticalArrangement="spaceBetween" modifiers={[fillMaxSize(), paddingAll(8), background(palette.background)]}>
+      <Text color={palette.accent} fontSize={11} fontWeight="700" maxLines={1} overflow="ellipsis">Hoy · {props?.dateLabel || today}</Text>
+      {stale || error ? (
+        <Column>
+          <Text color={palette.text} fontSize={16} fontWeight="700" maxLines={1} overflow="ellipsis">{error ? 'No se pudo actualizar' : 'Datos pendientes'}</Text>
+          <Text color={palette.textMuted} fontSize={11} maxLines={1} overflow="ellipsis">{error ? 'Reintenta al abrir la app' : 'Abre la app para actualizar'}</Text>
+        </Column>
+      ) : empty ? (
+        <Column>
+          <Text color={palette.text} fontSize={16} fontWeight="700" maxLines={1} overflow="ellipsis">Día libre</Text>
+          <Text color={palette.textMuted} fontSize={11} maxLines={1} overflow="ellipsis">No hay actividades</Text>
+        </Column>
       ) : (
         <Column>
-          <Text color={palette.text} fontSize={16} fontWeight="700" maxLines={1}>{props?.nextClass ? `Próxima clase · ${props.nextClass.start}` : 'Sin clases próximas'}</Text>
-          <Text color={palette.textMuted} fontSize={13} maxLines={1}>{props?.pendingRoutineCount ? `${props.pendingRoutineCount} rutinas pendientes` : 'Sin rutinas pendientes'}</Text>
-          <Text color={palette.textMuted} fontSize={13} maxLines={1}>{props?.nextEvent ? `Próximo evento · ${props.nextEvent.time}` : 'Sin eventos próximos'}</Text>
+          <Text color={palette.text} fontSize={16} fontWeight="700" maxLines={1} overflow="ellipsis">{nextItem.title || 'Próxima actividad'}</Text>
+          <Text color={palette.textMuted} fontSize={11} maxLines={1} overflow="ellipsis">{nextItem.time || '--:--'}</Text>
         </Column>
       )}
-      <Text color={palette.textMuted} fontSize={11}>{stale ? 'Información desactualizada' : 'Hoy'}</Text>
+      <Text color={palette.textMuted} fontSize={11} maxLines={1} overflow="ellipsis">{empty ? 'Sin pendientes' : `${pendingCount} pendientes`}</Text>
     </Column>
   );
 }

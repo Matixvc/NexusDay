@@ -34,23 +34,21 @@ for (const name of ['CalendarWidget', 'StickyNoteWidget', 'DayWidget', 'Routines
 
 module.exports = { loadWidget };
 
-test('routines: every item is reachable, completed last, and progress is finite', () => {
+test('routines: primary action confirms save and error permits retry', () => {
   const widget = loadWidget('RoutinesWidget');
-  const env = { colorScheme: 'light', widgetSize: { width: 280, height: 240 } };
-  let props = { ...widget.initial, status: 'ready', progress: 7, total: 7, items: Array.from({ length: 7 }, (_, i) => ({ id: String(i), name: `Routine ${i}`, target: `routine-${i}`, completed: i === 0 })) };
-  const seen = new Set();
-  for (let i = 0; i < 7; i++) {
-    const tree = nodes(widget.render(props, env));
-    assert.equal(tree.find(n => n.type === 'LinearProgressIndicator').progress, 1);
-    const actions = tree.filter(n => n.type === 'TextButton' && n.target?.startsWith('routine-'));
-    if (i === 0) assert.equal(actions[0].target, 'routine-1');
-    actions.forEach(n => seen.add(n.target));
-    const next = tree.find(n => n.type === 'TextButton' && nodes(n).some(c => (Array.isArray(c.children) ? c.children : [c.children]).some(text => typeof text === 'string' && text.startsWith('Siguiente'))));
-    assert.ok(next, 'Pagination must reach hidden routines');
-    props = next.onClick();
-  }
-  assert.equal(seen.size, 7);
-  const invalid = nodes(widget.render({ ...props, progress: 'invalid', page: NaN }, env));
+  const env = { colorScheme: 'light' };
+  const props = { ...widget.initial, status: 'ready', progress: 0.5, total: 2, items: [
+    { id: 'one', name: 'Routine one', target: 'routine-one', completed: false },
+    { id: 'two', name: 'Routine two', target: 'routine-two', completed: true },
+  ] };
+  const tree = nodes(widget.render(props, env));
+  assert.equal(tree.find(n => n.type === 'LinearProgressIndicator').progress, 0.5);
+  const action = tree.find(n => n.type === 'TextButton' && n.target === 'routine-one');
+  assert.ok(action);
+  assert.equal(action.onClick().actionStatus, 'pending');
+  const retry = nodes(widget.render({ ...props, actionError: 'storage-write-failed' }, env));
+  assert.ok(retry.find(n => n.type === 'TextButton' && n.target === 'routine-one'));
+  const invalid = nodes(widget.render({ ...props, progress: 'invalid' }, env));
   assert.equal(invalid.find(n => n.type === 'LinearProgressIndicator').progress, 0);
 });
 
@@ -67,23 +65,47 @@ test('notes tolerates malformed pages and calendar provides an empty agenda', ()
   assert.match(JSON.stringify(calendar.render(calendar.initial, { widgetSize: { width: 280, height: 240 } })), /Sin actividades este día/);
 });
 
-test('day distinguishes elapsed activities from completed routines', () => {
+test('day shows the next activity and pending summary', () => {
   const widget = loadWidget('DayWidget');
   const now = new Date();
   const dateKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   const tree = nodes(widget.render({ ...widget.initial, dateKey, status: 'ready', items: [
-    { id: 'class', kind: 'class', title: 'Class', finished: true },
-    { id: 'routine', kind: 'routine', title: 'Routine', finished: true },
-  ] }, { widgetSize: { width: 360, height: 480 } }));
-  const text = tree.filter(n => n.type === 'Text' && n.textDecoration);
-  assert.equal(text[0].textDecoration, 'none');
-  assert.equal(text[1].textDecoration, 'lineThrough');
+    { id: 'event', kind: 'event', title: 'Fixture', time: '10:00', finished: false },
+  ], pendingCount: 3 }, { colorScheme: 'light' }));
+  assert.ok(tree.some(n => n.type === 'Text' && n.children === 'Fixture'));
+  assert.ok(tree.some(n => n.type === 'Text' && n.children === '10:00'));
+  assert.ok(tree.some(n => n.type === 'Text' && n.children === '3 pendientes'));
 });
 
-test('routines pagination works with the actual Android environment without dimensions', () => {
+test('fixed Day and Routines layouts use no widgetSize and keep minimum text', () => {
+  for (const name of ['DayWidget', 'RoutinesWidget']) {
+    const source = fs.readFileSync(path.join(__dirname, '../src/widgets', `${name}.js`), 'utf8');
+    assert.doesNotMatch(source, /environment\?\.widgetSize|environment\.widgetSize/, `${name} must not read widgetSize`);
+  }
+
+  const day = loadWidget('DayWidget');
+  const now = new Date();
+  const dateKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  for (const props of [
+    { ...day.initial, dateKey, status: 'empty' },
+    { ...day.initial, dateKey, status: 'error' },
+    { ...day.initial, dateKey, status: 'ready', items: [{ id: 'one', kind: 'event', title: 'Fixture', time: '10:00', finished: false }], pendingCount: 1 },
+  ]) {
+    const tree = nodes(day.render(props, { colorScheme: 'light' }));
+    assert.ok(tree.length);
+    for (const text of tree.filter(node => node.type === 'Text')) assert.ok(text.fontSize >= 11);
+  }
+
   const widget = loadWidget('RoutinesWidget');
-  const tree = nodes(widget.render({ ...widget.initial, status: 'ready', items: Array.from({ length: 6 }, (_, i) => ({ id: String(i), name: 'Fixture', target: `routine-${i}` })) }, { colorScheme: 'dark' }));
-  assert.ok(tree.some(n => n.type === 'TextButton' && n.onClick && !n.target));
+  for (const props of [
+    { ...widget.initial, status: 'empty' },
+    { ...widget.initial, status: 'error', actionError: 'storage-write-failed' },
+    { ...widget.initial, status: 'ready', progress: 0.5, items: [{ id: 'one', name: 'Fixture', target: 'routine-one', completed: false }] },
+  ]) {
+    const tree = nodes(widget.render(props, { colorScheme: 'dark' }));
+    assert.ok(tree.length);
+    for (const text of tree.filter(node => node.type === 'Text')) assert.ok(text.fontSize >= 11);
+  }
 });
 
 test('fixed Schedule, NextClass and QuickNote layouts use no widgetSize and keep minimum text', () => {
