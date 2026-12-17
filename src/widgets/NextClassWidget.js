@@ -1,5 +1,5 @@
 import { createWidget } from 'expo-widgets';
-import { Column, Text, TextButton } from '@expo/ui/jetpack-compose';
+import { Column, Row, Text, TextButton } from '@expo/ui/jetpack-compose';
 import { background, fillMaxSize, paddingAll } from '@expo/ui/jetpack-compose/modifiers';
 
 function NextClassWidget(props, environment) {
@@ -11,30 +11,47 @@ function NextClassWidget(props, environment) {
   const palette = { ...fallback, ...(props?.palette || {}) };
   const accent = props?.state === 'current' ? palette.success : palette.accent;
   const item = props?.classItem;
+  const empty = props?.status === 'empty' || !item;
   const finished = props?.state === 'finished';
-  const stateLabel = props?.state === 'current' ? 'EN CURSO' : props?.state === 'suspended' ? 'SUSPENDIDA' : finished ? 'FINALIZADA' : 'PRÓXIMA CLASE';
+  const suspended = props?.state === 'suspended';
+  const error = Boolean(props?.actionError);
+  const stateLabel = error ? 'Error'
+    : empty ? 'Sin clases'
+      : props?.state === 'current' ? 'En curso'
+        : suspended ? 'Suspendida'
+          : finished ? 'Finalizada'
+            : 'Próxima';
+  const title = error ? 'No se pudo guardar'
+    : empty ? 'Hoy está libre'
+      : item.title || 'Clase';
+  const time = error ? 'Reintenta más tarde'
+    : empty ? 'No hay horario'
+      : `${item.start || '--:--'} – ${item.end || '--:--'}`;
+  const showAction = item && !finished && (props?.state !== 'suspended' || props?.actionError);
+  const confirming = showAction && props?.confirmationTarget === item.target;
   return (
-    <Column verticalArrangement="spaceBetween" modifiers={[fillMaxSize(), paddingAll(14), background(palette.background)]}>
-      <Column modifiers={[paddingAll(4)]}><Text color={accent} fontSize={12} fontWeight="700">Clase</Text><Text color={palette.textMuted} fontSize={11}>Hoy</Text></Column>
-      {props?.status === 'empty' || !item ? (
-        <Column><Text color={palette.text} fontSize={18} fontWeight="700">Sin clases hoy</Text></Column>
-      ) : (
-        <Column>
-          {props?.allFinished ? <Text color={palette.textMuted} fontSize={12}>Clases finalizadas por hoy</Text> : <Text color={accent} fontSize={12} fontWeight="700">{stateLabel}</Text>}
-          <Text textDecoration={finished ? 'lineThrough' : 'none'} color={finished ? palette.textMuted : palette.text} fontSize={17} fontWeight="700" maxLines={1} overflow="ellipsis">{item.title || 'Clase'}</Text>
-          <Text color={palette.textMuted} fontSize={13} maxLines={1}>{item.start} – {item.end}</Text>
-          {item.location ? <Text color={palette.textMuted} fontSize={12} maxLines={2} overflow="ellipsis">{item.location}</Text> : null}
-        </Column>
-      )}
-      {props?.actionStatus === 'pending' ? <Text color={palette.textMuted} fontSize={12}>Guardando…</Text> : null}
-      {props?.actionError ? <Text color={palette.danger} fontSize={12}>No se guardó · Reintenta</Text> : null}
-      {item && !finished && (props?.state !== 'suspended' || props?.actionError) ? (
-        props?.confirmationTarget === item.target ? (
-          <Column modifiers={[paddingAll(4)]}>
-            <TextButton target={item.target} onClick={() => ({ ...props, actionStatus: 'pending', actionError: null })}><Column modifiers={[paddingAll(8)]}><Text color={palette.danger}>Sí, suspender</Text></Column></TextButton>
-            <TextButton target="cancel-suspension" onClick={() => ({ ...props, confirmationTarget: null })}><Column modifiers={[paddingAll(8)]}><Text color={palette.textMuted}>Cancelar</Text></Column></TextButton>
-          </Column>
-        ) : <TextButton target="confirm-suspension" onClick={() => ({ ...props, confirmationTarget: item.target })}><Column modifiers={[paddingAll(8)]}><Text color={accent}>Suspender hoy</Text></Column></TextButton>
+    <Column verticalArrangement="spaceBetween" modifiers={[fillMaxSize(), paddingAll(12), background(palette.background)]}>
+      <Text color={accent} fontSize={12} fontWeight="700" maxLines={1} overflow="ellipsis">{stateLabel}</Text>
+      <Text textDecoration={finished ? 'lineThrough' : 'none'} color={finished ? palette.textMuted : palette.text} fontSize={16} fontWeight="700" maxLines={1} overflow="ellipsis">{title}</Text>
+      <Text color={palette.textMuted} fontSize={11} maxLines={1} overflow="ellipsis">{time}</Text>
+      {!empty && item.location && !error ? (
+        <Text color={palette.textMuted} fontSize={11} maxLines={1} overflow="ellipsis">{item.location}</Text>
+      ) : null}
+      {showAction ? (
+        confirming ? (
+          <Row horizontalArrangement="spaceBetween">
+            <TextButton target={item.target} onClick={() => ({ ...props, actionStatus: 'pending', actionError: null })}>
+              <Text color={palette.danger} fontSize={12} maxLines={1} overflow="ellipsis">Sí, suspender</Text>
+            </TextButton>
+            <TextButton target="cancel-suspension" onClick={() => ({ ...props, confirmationTarget: null })}>
+              <Text color={palette.textMuted} fontSize={12} maxLines={1} overflow="ellipsis">Cancelar</Text>
+            </TextButton>
+          </Row>
+        ) : (
+          <TextButton target="confirm-suspension" onClick={() => ({ ...props, confirmationTarget: item.target })}>
+            <Text color={accent} fontSize={12} fontWeight="700" maxLines={1} overflow="ellipsis">Suspender hoy</Text>
+          </TextButton>
+        )
       ) : null}
     </Column>
   );

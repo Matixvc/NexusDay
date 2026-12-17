@@ -86,6 +86,46 @@ test('routines pagination works with the actual Android environment without dime
   assert.ok(tree.some(n => n.type === 'TextButton' && n.onClick && !n.target));
 });
 
+test('fixed Schedule, NextClass and QuickNote layouts use no widgetSize and keep minimum text', () => {
+  const names = ['ScheduleWidget', 'NextClassWidget', 'QuickNoteWidget'];
+  for (const name of names) {
+    const source = fs.readFileSync(path.join(__dirname, '../src/widgets', `${name}.js`), 'utf8');
+    assert.doesNotMatch(source, /environment\?\.widgetSize|environment\.widgetSize/, `${name} must not read widgetSize`);
+  }
+
+  const schedule = loadWidget('ScheduleWidget');
+  const today = new Date();
+  const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  const scheduleStates = [
+    { status: 'empty' },
+    { status: 'free' },
+    { status: 'suspended' },
+    { status: 'error' },
+  ];
+  for (const state of scheduleStates) {
+    const tree = nodes(schedule.render({ ...schedule.initial, dateKey: todayKey, ...state }, { colorScheme: 'light' }));
+    assert.ok(tree.length);
+    for (const text of tree.filter(node => node.type === 'Text')) assert.ok(text.fontSize >= 11);
+  }
+
+  const nextClass = loadWidget('NextClassWidget');
+  const nextStates = [
+    { status: 'empty', state: 'empty', classItem: null },
+    { status: 'ready', state: 'suspended', classItem: { title: 'Clase', start: '10:00', end: '11:00', location: 'Sala', target: 'nex1|fixture' } },
+    { status: 'ready', state: 'pending', classItem: { title: 'Clase', start: '10:00', end: '11:00', target: 'nex1|fixture' }, actionError: 'storage-write-failed' },
+  ];
+  for (const state of nextStates) {
+    const tree = nodes(nextClass.render({ ...nextClass.initial, ...state }, { colorScheme: 'dark' }));
+    assert.ok(tree.length);
+    for (const text of tree.filter(node => node.type === 'Text')) assert.ok(text.fontSize >= 11);
+  }
+
+  const quickNote = loadWidget('QuickNoteWidget');
+  const quickTree = nodes(quickNote.render({ ...quickNote.initial, status: 'error' }, { colorScheme: 'light' }));
+  assert.ok(quickTree.length);
+  for (const text of quickTree.filter(node => node.type === 'Text')) assert.ok(text.fontSize >= 11);
+});
+
 function nodes(tree) {
   if (!tree || typeof tree !== 'object') return [];
   if (Array.isArray(tree)) return tree.flatMap(nodes);
