@@ -1,5 +1,5 @@
-import { useCallback, useState } from 'react';
-import { Platform, Text, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Alert, Platform, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import Constants from 'expo-constants';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -16,6 +16,7 @@ import { themedStyles, colors, spacing, typography } from './src/theme/theme';
 import { useFonts } from './src/hooks/useFonts';
 import ScheduleWidgetSync from './src/components/ScheduleWidgetSync';
 import { BrandMark } from './src/components/ui/BrandMark';
+import { acknowledge, subscribe } from './src/services/storageErrors';
 
 // Expo Widgets is intentionally unavailable in Expo Go. Loading it behind a guard preserves
 // the regular app preview while a native development build registers the Android provider.
@@ -40,8 +41,42 @@ configureNotifications();
 /** Nombre configurado en app.json, para que los textos sigan un rename sin tocar código. */
 const APP_NAME = Constants.expoConfig?.name || 'NexusDay';
 
+const STORAGE_ERROR_MESSAGES = {
+  STORAGE_FULL: 'No hay espacio suficiente en el teléfono. Libera espacio y vuelve a intentarlo.',
+  WRITE_FAILED: 'No se pudo guardar. Revisa el almacenamiento del teléfono y vuelve a intentarlo.',
+  CORRUPT_DATA: 'Los datos guardados no se pudieron leer. No se cambió nada.',
+  UNKNOWN: 'No se pudo guardar. Vuelve a intentarlo.',
+};
+
+function useStorageErrorAlerts() {
+  const alertOpen = useRef(false);
+
+  useEffect(() => subscribe((report) => {
+    if (alertOpen.current) {
+      acknowledge(report.id);
+      return;
+    }
+
+    alertOpen.current = true;
+    let closed = false;
+    const close = () => {
+      if (closed) return;
+      closed = true;
+      alertOpen.current = false;
+      acknowledge(report.id);
+    };
+    Alert.alert(
+      'NexusDay',
+      STORAGE_ERROR_MESSAGES[report.code] || STORAGE_ERROR_MESSAGES.UNKNOWN,
+      [{ text: 'Aceptar', onPress: close }],
+      { cancelable: true, onDismiss: close },
+    );
+  }), []);
+}
+
 export default function App() {
   const { fontsLoaded } = useFonts();
+  useStorageErrorAlerts();
 
   // Mientras las fuentes no cargan, se muestra una pantalla de carga mínima
   // para evitar que el texto parpadee entre la fuente del sistema y Manrope.

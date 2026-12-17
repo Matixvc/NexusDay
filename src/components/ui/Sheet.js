@@ -92,6 +92,11 @@ export function Sheet({ visible, onClose, title, subtitle, children, scrollable 
   );
 }
 
+export async function confirmSheetPress(onConfirm, onClose) {
+  const result = await onConfirm();
+  if (result !== false) onClose();
+}
+
 /** Destructive confirmation rendered as a sheet (no Alert cross-platform quirks). */
 export function ConfirmSheet({ visible, onClose, onConfirm, title, message, confirmLabel = 'Eliminar' }) {
   return (
@@ -101,10 +106,7 @@ export function ConfirmSheet({ visible, onClose, onConfirm, title, message, conf
         <Pressable
           accessibilityLabel={confirmLabel}
           accessibilityRole="button"
-          onPress={() => {
-            onConfirm();
-            onClose();
-          }}
+          onPress={() => void confirmSheetPress(onConfirm, onClose)}
           style={({ pressed }) => [styles.confirmButton, styles.destructive, pressed ? styles.pressed : null]}
         >
           <Text style={[typography.bodyStrong, { color: colors.danger }]} numberOfLines={1}>

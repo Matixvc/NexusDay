@@ -121,15 +121,18 @@ export default function ExpensesScreen() {
   );
 
   const runExpenseAction = useCallback(async (expense, action, promptMessage, onAuthorized) => {
+    let operationResult;
     const result = await authorizePrivateAction({
       record: expense,
       action,
       privacyEnabled,
       promptMessage,
-      onAuthorized,
+      onAuthorized: async () => {
+        operationResult = await onAuthorized();
+      },
     });
     setUnlockError(result.ok ? null : describePrivacyFailure(result.reason));
-    return result.ok;
+    return result.ok ? operationResult !== false : false;
   }, [privacyEnabled]);
 
   /** A private expense only opens after the phone authenticates the user. */
