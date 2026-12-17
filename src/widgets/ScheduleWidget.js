@@ -31,6 +31,7 @@ function ScheduleWidget(props, environment) {
             : state === 'pending' ? 'Pendiente'
               : state === 'empty' ? 'Sin horario'
                 : 'Finalizado';
+  const dateLabel = current.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric' });
   const title = state === 'current' ? (currentClass?.title || 'Clase actual')
     : state === 'next' ? (nextClass?.title || 'Próxima clase')
       : state === 'free' ? 'No hay clases'
@@ -52,13 +53,10 @@ function ScheduleWidget(props, environment) {
   return (
     <Column
       verticalArrangement="spaceBetween"
-      modifiers={[fillMaxSize(), paddingAll(12), background(palette.background)]}
+      modifiers={[fillMaxSize(), paddingAll(8), background(palette.background)]}
     >
-      <Text color={palette.textMuted} fontSize={11} maxLines={1} overflow="ellipsis">
-        MI HORARIO · {props?.dateLabel || localDateKey}
-      </Text>
       <Text color={palette.accent} fontSize={12} fontWeight="700" maxLines={1} overflow="ellipsis">
-        {stateLabel}
+        {stateLabel} · {dateLabel}
       </Text>
       <Text color={palette.text} fontSize={16} fontWeight="700" maxLines={2} overflow="ellipsis">
         {title}

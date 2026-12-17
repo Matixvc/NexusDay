@@ -106,24 +106,27 @@ test('fixed Schedule, NextClass and QuickNote layouts use no widgetSize and keep
     const tree = nodes(schedule.render({ ...schedule.initial, dateKey: todayKey, ...state }, { colorScheme: 'light' }));
     assert.ok(tree.length);
     for (const text of tree.filter(node => node.type === 'Text')) assert.ok(text.fontSize >= 11);
+    assert.ok(tree.some(node => node.type === 'Text' && node.children?.includes?.(' · ')));
   }
 
   const nextClass = loadWidget('NextClassWidget');
   const nextStates = [
     { status: 'empty', state: 'empty', classItem: null },
-    { status: 'ready', state: 'suspended', classItem: { title: 'Clase', start: '10:00', end: '11:00', location: 'Sala', target: 'nex1|fixture' } },
+    { status: 'ready', state: 'suspended', classItem: { title: 'Clase', start: '10:00', end: '11:00', location: 'Sala que no debe verse', target: 'nex1|fixture' } },
     { status: 'ready', state: 'pending', classItem: { title: 'Clase', start: '10:00', end: '11:00', target: 'nex1|fixture' }, actionError: 'storage-write-failed' },
   ];
   for (const state of nextStates) {
     const tree = nodes(nextClass.render({ ...nextClass.initial, ...state }, { colorScheme: 'dark' }));
     assert.ok(tree.length);
     for (const text of tree.filter(node => node.type === 'Text')) assert.ok(text.fontSize >= 11);
+    assert.doesNotMatch(JSON.stringify(tree), /Sala que no debe verse/);
   }
 
   const quickNote = loadWidget('QuickNoteWidget');
   const quickTree = nodes(quickNote.render({ ...quickNote.initial, status: 'error' }, { colorScheme: 'light' }));
   assert.ok(quickTree.length);
   for (const text of quickTree.filter(node => node.type === 'Text')) assert.ok(text.fontSize >= 11);
+  assert.doesNotMatch(JSON.stringify(quickTree), /Captura rápida/);
 });
 
 function nodes(tree) {

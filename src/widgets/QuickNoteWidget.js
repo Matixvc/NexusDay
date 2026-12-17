@@ -10,12 +10,9 @@ function QuickNoteWidget(props, environment) {
     : { background: '#F2EAFE', surface: '#F2EAFE', text: '#34264E', textMuted: '#665D45', accent: '#6546D7', accentText: '#FFFFFF', border: '#D9DFEA', success: '#176756', danger: '#A32230' };
   const palette = { ...fallback, ...(props?.palette || {}) };
   const error = props?.status === 'error';
-  return <Column verticalArrangement="center" modifiers={[fillMaxSize(), paddingAll(12), background(palette.background)]}>
+  return <Column verticalArrangement="center" modifiers={[fillMaxSize(), paddingAll(8), background(palette.background)]}>
     <TextButton target="nexopen|notes|create" modifiers={[paddingAll(0)]}>
-      <Column>
-        <Text color={palette.text} fontSize={16} fontWeight="700" maxLines={1} overflow="ellipsis">Nueva nota</Text>
-        <Text color={palette.textMuted} fontSize={11} maxLines={1} overflow="ellipsis">{error ? 'No se pudo abrir' : 'Captura rápida'}</Text>
-      </Column>
+      <Text color={error ? palette.danger : palette.text} fontSize={14} fontWeight="700" maxLines={1} overflow="ellipsis">{error ? 'No se pudo abrir' : '+ Nueva nota'}</Text>
     </TextButton>
   </Column>;
 }

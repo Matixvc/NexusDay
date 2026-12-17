@@ -30,13 +30,10 @@ function NextClassWidget(props, environment) {
   const showAction = item && !finished && (props?.state !== 'suspended' || props?.actionError);
   const confirming = showAction && props?.confirmationTarget === item.target;
   return (
-    <Column verticalArrangement="spaceBetween" modifiers={[fillMaxSize(), paddingAll(12), background(palette.background)]}>
+    <Column verticalArrangement="spaceBetween" modifiers={[fillMaxSize(), paddingAll(8), background(palette.background)]}>
       <Text color={accent} fontSize={12} fontWeight="700" maxLines={1} overflow="ellipsis">{stateLabel}</Text>
       <Text textDecoration={finished ? 'lineThrough' : 'none'} color={finished ? palette.textMuted : palette.text} fontSize={16} fontWeight="700" maxLines={1} overflow="ellipsis">{title}</Text>
       <Text color={palette.textMuted} fontSize={11} maxLines={1} overflow="ellipsis">{time}</Text>
-      {!empty && item.location && !error ? (
-        <Text color={palette.textMuted} fontSize={11} maxLines={1} overflow="ellipsis">{item.location}</Text>
-      ) : null}
       {showAction ? (
         confirming ? (
           <Row horizontalArrangement="spaceBetween">
