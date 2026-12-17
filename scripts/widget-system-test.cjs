@@ -6,9 +6,14 @@ assert.deepEqual(WIDGET_TYPES, ['day', 'routines', 'next-class', 'calendar', 'qu
 assert.equal(defaultWidgetConfiguration('notes', 'notes:1').filter, 'all');
 assert.throws(() => defaultWidgetConfiguration('unknown', 'x:1'), /invalid-widget-type/);
 const privateNotes = normalizeWidgetConfiguration({ type: 'notes', instanceId: 'notes:1', filter: 'private', presentation: 'small-3', categories: ['events', 'events', 'bad'] });
-assert.equal(privateNotes.filter, 'private');
+// Legacy widget filter: private notes are never shown, so migrate it to public-all.
+assert.equal(privateNotes.filter, 'all');
 assert.equal(privateNotes.presentation, 'small-3');
 assert.deepEqual(privateNotes.categories, ['events']);
+assert.equal(normalizeWidgetConfiguration({ type: 'notes', instanceId: 'notes:1', filter: 'all' }).filter, 'all');
+assert.equal(normalizeWidgetConfiguration({ type: 'notes', instanceId: 'notes:1', filter: 'normal' }).filter, 'normal');
+assert.equal(normalizeWidgetConfiguration({ type: 'notes', instanceId: 'notes:1', filter: 'pinned' }).filter, 'pinned');
+assert.equal(normalizeWidgetConfiguration({ type: 'notes', instanceId: 'notes:1', filter: 'unknown' }).filter, 'all');
 
 (async () => {
   let stored = null;

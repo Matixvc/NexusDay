@@ -32,9 +32,9 @@ export function WidgetStudio() {
       {[['large', 'Una nota'], ['small-2', 'Dos notas'], ['small-3', 'Tres notas']].map(([value, label]) => <Chip key={value} label={label} selected={(notesConfig.presentation || 'small-2') === value} onPress={() => save('notes', { presentation: value })} />)}
     </ChipScroller>
     <ChipScroller>
-      {[['all', 'Todas'], ['normal', 'Normales'], ['pinned', 'Fijadas'], ['private', 'Privadas']].map(([value, label]) => <Chip key={value} label={label} selected={(notesConfig.filter || 'all') === value} onPress={() => save('notes', { filter: value })} />)}
+      {[['all', 'Todas las públicas'], ['normal', 'Normales'], ['pinned', 'Fijadas']].map(([value, label]) => <Chip key={value} label={label} selected={(notesConfig.filter || 'all') === value} onPress={() => save('notes', { filter: value })} />)}
     </ChipScroller>
-    <Text style={typography.caption}>Las notas privadas se muestran sin título ni contenido y requieren autenticación al abrirlas.</Text>
+    <Text style={typography.caption}>Las notas privadas nunca aparecen en los widgets.</Text>
     <Text style={typography.h2}>Nota adhesiva</Text>
     <ChipScroller>{STYLES.map(([value, label]) => <Chip key={value} label={label} selected={(sticky.style || 'classic-sticky') === value} onPress={() => save('sticky-note', { style: value })} />)}</ChipScroller>
     <ChipScroller>

@@ -8,10 +8,11 @@ function StickyNoteWidget(props, environment) {
   const height = environment?.widgetSize?.height || 200;
   const surface = surfaces[props?.style] || surfaces['classic-sticky'];
   const lightText = props?.style === 'nex-dark';
-  const content = props?.status === 'private' ? '🔒 Contenido protegido' : props?.text || 'Elige una nota';
+  const legacyPrivate = props?.status === 'private';
+  const content = legacyPrivate ? 'Elige una nota' : (props?.text || 'Elige una nota');
   return <Column verticalArrangement="spaceBetween" modifiers={[fillMaxSize(), paddingAll(16), background(surface)]}>
-    <Text color={lightText ? '#F7F3FC' : '#342D20'} fontSize={12} fontWeight="700" maxLines={2} overflow="ellipsis">{props?.status === 'private' ? 'Nota privada' : props?.title || 'Nota'}</Text>
-    <TextButton target={props?.noteId ? `nexopen|note|${props.noteId}` : 'nexopen|widgets|sticky-note'}><Column><Text color={lightText ? '#F7F3FC' : '#342D20'} fontSize={17} fontWeight="600" maxLines={Math.max(1, Math.min(8, Math.floor((height - 80) / 24)))}>{content}</Text></Column></TextButton>
+    <Text color={lightText ? '#F7F3FC' : '#342D20'} fontSize={12} fontWeight="700" maxLines={2} overflow="ellipsis">{legacyPrivate ? 'Nota' : (props?.title || 'Nota')}</Text>
+    <TextButton target={props?.status === 'ready' && props?.noteId ? `nexopen|note|${props.noteId}` : 'nexopen|widgets|sticky-note'}><Column><Text color={lightText ? '#F7F3FC' : '#342D20'} fontSize={17} fontWeight="600" maxLines={Math.max(1, Math.min(8, Math.floor((height - 80) / 24)))}>{content}</Text></Column></TextButton>
     <Text color={lightText ? '#C9BED7' : '#665D45'} fontSize={10}>Editar</Text>
   </Column>;
 }

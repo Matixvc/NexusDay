@@ -54,8 +54,10 @@ export function normalizeWidgetConfiguration(source) {
   const presentation = allowedPresentations.includes(source?.presentation) ? source.presentation : 'automatic';
   const categories = [...new Set(Array.isArray(source?.categories) ? source.categories : DEFAULT_CATEGORIES)]
     .filter((value) => DEFAULT_CATEGORIES.includes(value));
-  const allowedFilters = base.type === 'notes' ? ['all', 'normal', 'pinned', 'private'] : ['all'];
-  const filter = allowedFilters.includes(source?.filter) ? source.filter : 'all';
+  const allowedFilters = base.type === 'notes' ? ['all', 'normal', 'pinned'] : ['all'];
+  const filter = source?.filter === 'private'
+    ? 'all'
+    : (allowedFilters.includes(source?.filter) ? source.filter : 'all');
   const independentText = base.type === 'sticky-note' ? String(source?.independentText || '').slice(0, 500) : '';
   return {
     ...base,
