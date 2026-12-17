@@ -3,6 +3,7 @@ import * as Notifications from 'expo-notifications';
 import { AndroidImportance, AndroidNotificationVisibility, AndroidAudioUsage, AndroidAudioContentType } from 'expo-notifications';
 import { KEYS, mutateCollection } from './storage';
 import { routineStore } from './routineStore';
+import { report, STORAGE_ERROR_CODES, storageErrorCode } from './storageErrors';
 import { todayKey } from '../utils/dates';
 import { colors } from '../theme/theme';
 
@@ -405,15 +406,25 @@ const RESPONSE_COLLECTIONS = {
 /** Ticks today's habit without opening the app, then tells the UI about it. */
 async function completeHabit(itemId) {
   const today = todayKey();
-  await mutateCollection(KEYS.habits, habits => {
-    const habit = habits.find(item => item.id === itemId);
-    if (!habit) return null;
-    const marks = Array.isArray(habit.marks) ? habit.marks : [];
-    if (marks.includes(today) && !habit.notificationId) return null;
-    return habits.map(item => item !== habit ? item : {
-      ...item, marks: marks.includes(today) ? marks : [...marks, today].sort(), notificationId: null,
+  try {
+    const committed = await mutateCollection(KEYS.habits, habits => {
+      const habit = habits.find(item => item.id === itemId);
+      if (!habit) return null;
+      const marks = Array.isArray(habit.marks) ? habit.marks : [];
+      if (marks.includes(today) && !habit.notificationId) return null;
+      return habits.map(item => item !== habit ? item : {
+        ...item, marks: marks.includes(today) ? marks : [...marks, today].sort(), notificationId: null,
+      });
     });
-  });
+    if (!committed) {
+      report(STORAGE_ERROR_CODES.WRITE_FAILED);
+      return false;
+    }
+    return true;
+  } catch (error) {
+    report(storageErrorCode(error));
+    return false;
+  }
 }
 
 async function patchNotificationId(data, notificationId) {
@@ -452,7 +463,7 @@ export async function handleNotificationResponse(response) {
 
   try {
     if (actionId === ACTIONS.complete) {
-      if (data.kind === 'habit' && data.itemId) await completeHabit(data.itemId);
+      if (data.kind === 'habit' && data.itemId && !await completeHabit(data.itemId)) return;
       if (data.itemId != null) await cancel(request.identifier);
       completed = true;
       return;

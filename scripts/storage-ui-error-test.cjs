@@ -77,6 +77,65 @@ test('HabitsScreen passes removeHabit false to ConfirmSheet', async () => {
   assert.equal(await onConfirm(), false);
 });
 
+test('habit notification completion requires a confirmed mutation', async () => {
+  const reports = [];
+  const completeHabit = callback('services/notifications.js', 'completeHabit', {
+    todayKey: () => '2099-01-01',
+    KEYS: { habits: 'habits' },
+    mutateCollection: async () => false,
+    report: (code) => reports.push(code),
+    STORAGE_ERROR_CODES: { WRITE_FAILED: 'WRITE_FAILED' },
+    storageErrorCode: () => 'WRITE_FAILED',
+  });
+
+  assert.equal(await completeHabit('habit'), false);
+  assert.deepEqual(reports, ['WRITE_FAILED']);
+});
+
+test('habit notification completion preserves the successful behavior', async () => {
+  const completeHabit = callback('services/notifications.js', 'completeHabit', {
+    todayKey: () => '2099-01-01',
+    KEYS: { habits: 'habits' },
+    mutateCollection: async (_key, transform) => Boolean(transform([
+      { id: 'habit', marks: [], notificationId: 'notification' },
+    ])),
+    report: () => {},
+    STORAGE_ERROR_CODES: { WRITE_FAILED: 'WRITE_FAILED' },
+    storageErrorCode: () => 'WRITE_FAILED',
+  });
+
+  assert.equal(await completeHabit('habit'), true);
+});
+
+test('duplicate habit notification responses complete only once', async () => {
+  let completions = 0;
+  let cancellations = 0;
+  const handledResponses = new Set();
+  const handleNotificationResponse = callback('services/notifications.js', 'handleNotificationResponse', {
+    isSupported: () => true,
+    Notifications: { DEFAULT_ACTION_IDENTIFIER: 'default' },
+    ACTIONS: { complete: 'complete', snooze: 'snooze' },
+    handledResponses,
+    completeHabit: async () => { completions += 1; return true; },
+    cancel: async () => { cancellations += 1; return true; },
+  });
+  const response = {
+    actionIdentifier: 'complete',
+    notification: {
+      request: {
+        identifier: 'habit-notification',
+        content: { data: { source: 'nexusday', kind: 'habit', itemId: 'habit' } },
+      },
+    },
+  };
+
+  await handleNotificationResponse(response);
+  await handleNotificationResponse(response);
+
+  assert.equal(completions, 1);
+  assert.equal(cancellations, 1);
+});
+
 test('routine alarm cleanup failure keeps the editor and does not claim the alarm is disabled', async () => {
   const notices = [];
   const forms = [];
