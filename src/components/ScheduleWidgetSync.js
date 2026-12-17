@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { AppState, Platform } from 'react-native';
 import { useAppData } from '../context/AppDataContext';
 import { buildScheduleWidgetSnapshot } from '../services/scheduleWidgetSnapshot';
@@ -7,6 +7,8 @@ import { buildDayAgendaWidgetSnapshot, buildNextClassWidgetSnapshot, buildRoutin
 import { buildNotesWidgetSnapshot, buildQuickNoteSnapshot, buildStickyNoteSnapshot } from '../services/widgetNotesSnapshots';
 import { buildCalendarWidgetWindow } from '../services/widgetCalendarMonth';
 import { widgetRegistry } from '../services/widgetPersistence';
+import { buildWidgetPalette } from '../services/widgetPalette';
+import { useAccentTheme } from '../context/ThemeContext';
 
 let publishing = false;
 const publishedSignatures = new Map();
@@ -32,7 +34,7 @@ function publishIfChanged(name, widget, snapshot) {
   return published;
 }
 
-export function publish(activities, routines, events, birthdays, notesOrShowDetails = [], showDetailsOrModules = false, widgetModules, configurations = []) {
+export function publish(activities, routines, events, birthdays, notesOrShowDetails = [], showDetailsOrModules = false, widgetModules, configurations = [], palette = buildWidgetPalette()) {
   const legacyCall = typeof notesOrShowDetails === 'boolean';
   const notes = legacyCall ? [] : notesOrShowDetails;
   const showDetails = legacyCall ? notesOrShowDetails : showDetailsOrModules;
@@ -53,20 +55,23 @@ export function publish(activities, routines, events, birthdays, notesOrShowDeta
     const notesConfiguration = configuration('notes');
     const pageSize = notesConfiguration.presentation === 'large' ? 1 : notesConfiguration.presentation === 'small-3' ? 3 : 2;
     const dayAgenda = buildDayAgendaWidgetSnapshot({ activities, routines, events, showDetails });
-    publishIfChanged('schedule', scheduleWidget, buildScheduleWidgetSnapshot({ activities, showDetails }));
-    publishIfChanged('day', dayWidget, { ...daySnapshot, items: dayAgenda.items });
-    publishIfChanged('calendar', calendarWidget, buildCalendarWidgetWindow({ activities, events, birthdays, categories: configuration('calendar').categories }));
-    publishIfChanged('routines', routinesWidget, buildRoutinesWidgetSnapshot({ routines }));
-    publishIfChanged('next-class', nextClassWidget, buildNextClassWidgetSnapshot({ activities, showDetails }));
-    publishIfChanged('quick-note', quickNoteWidget, buildQuickNoteSnapshot());
-    publishIfChanged('notes', notesWidget, buildNotesWidgetSnapshot({ notes, pageSize, filter: notesConfiguration.filter }));
-    publishIfChanged('sticky-note', stickyNoteWidget, buildStickyNoteSnapshot({ notes, configuration: configuration('sticky-note') }));
+    const withPalette = (snapshot) => ({ ...snapshot, palette });
+    publishIfChanged('schedule', scheduleWidget, withPalette(buildScheduleWidgetSnapshot({ activities, showDetails })));
+    publishIfChanged('day', dayWidget, withPalette({ ...daySnapshot, items: dayAgenda.items }));
+    publishIfChanged('calendar', calendarWidget, withPalette(buildCalendarWidgetWindow({ activities, events, birthdays, categories: configuration('calendar').categories })));
+    publishIfChanged('routines', routinesWidget, withPalette(buildRoutinesWidgetSnapshot({ routines })));
+    publishIfChanged('next-class', nextClassWidget, withPalette(buildNextClassWidgetSnapshot({ activities, showDetails })));
+    publishIfChanged('quick-note', quickNoteWidget, withPalette(buildQuickNoteSnapshot()));
+    publishIfChanged('notes', notesWidget, withPalette(buildNotesWidgetSnapshot({ notes, pageSize, filter: notesConfiguration.filter })));
+    publishIfChanged('sticky-note', stickyNoteWidget, withPalette(buildStickyNoteSnapshot({ notes, configuration: configuration('sticky-note') })));
   } finally { publishing = false; }
   return true;
 }
 
 export default function ScheduleWidgetSync() {
   const { activities, routines, events, birthdays, notes, settings, hydrated } = useAppData();
+  const { accentId, surfaceId } = useAccentTheme();
+  const palette = useMemo(() => buildWidgetPalette(surfaceId, accentId), [surfaceId, accentId]);
   const registry = useSyncExternalStore(widgetRegistry.subscribe, widgetRegistry.getSnapshot, widgetRegistry.getSnapshot);
   useEffect(() => { if (!registry.hydrated && !registry.busy) void widgetRegistry.hydrate(); }, [registry.hydrated, registry.busy]);
 
@@ -75,7 +80,7 @@ export default function ScheduleWidgetSync() {
     const showDetails = settings?.scheduleWidgetShowDetails === true;
     let dayTimer;
     let disposed = false;
-    const update = () => publish(activities, routines, events, birthdays, notes, showDetails, undefined, registry.instances);
+    const update = () => publish(activities, routines, events, birthdays, notes, showDetails, undefined, registry.instances, palette);
     const scheduleMidnightRefresh = () => {
       clearTimeout(dayTimer);
       const now = new Date();
@@ -103,7 +108,7 @@ export default function ScheduleWidgetSync() {
       clearTimeout(dayTimer);
       subscription.remove();
     };
-  }, [activities, routines, events, birthdays, notes, hydrated, settings?.scheduleWidgetShowDetails, registry.hydrated, registry.error, registry.instances]);
+  }, [activities, routines, events, birthdays, notes, hydrated, settings?.scheduleWidgetShowDetails, registry.hydrated, registry.error, registry.instances, palette]);
 
   return null;
 }

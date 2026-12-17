@@ -14,13 +14,14 @@ import { nextClassWidget } from '../widgets/NextClassWidget';
 import { scheduleWidget } from '../widgets/ScheduleWidget';
 import { calendarWidget } from '../widgets/CalendarWidget';
 import { widgetRegistry } from './widgetPersistence';
+import { buildWidgetPalette } from './widgetPalette';
 
 function publishSnapshot(widget, snapshot) {
   try { widget.updateSnapshot(snapshot); return true; }
   catch { return false; }
 }
 
-async function publishAll({ activities, routines, events, birthdays, showDetails, actionError = null }) {
+async function publishAll({ activities, routines, events, birthdays, showDetails, actionError = null, palette = buildWidgetPalette() }) {
   if (!widgetRegistry.getSnapshot().hydrated) await widgetRegistry.hydrate();
   const registry = widgetRegistry.getSnapshot();
   const categories = registry.instances.find(item => item.instanceId === 'studio:calendar')?.categories;
@@ -28,12 +29,13 @@ async function publishAll({ activities, routines, events, birthdays, showDetails
   const agenda = buildDayAgendaWidgetSnapshot({ activities, routines, events, showDetails });
   const routinesSnapshot = { ...buildRoutinesWidgetSnapshot({ routines }), actionStatus: null, actionError };
   const classSnapshot = { ...buildNextClassWidgetSnapshot({ activities, showDetails }), actionStatus: null, actionError };
+  const withPalette = (snapshot) => ({ ...snapshot, palette });
   const results = [
-    publishSnapshot(dayWidget, { ...day, items: agenda.items }),
-    publishSnapshot(routinesWidget, routinesSnapshot),
-    publishSnapshot(nextClassWidget, classSnapshot),
-    publishSnapshot(scheduleWidget, buildScheduleWidgetSnapshot({ activities, showDetails })),
-    !registry.error && publishSnapshot(calendarWidget, buildCalendarWidgetWindow({ activities, events, birthdays, categories })),
+    publishSnapshot(dayWidget, withPalette({ ...day, items: agenda.items })),
+    publishSnapshot(routinesWidget, withPalette(routinesSnapshot)),
+    publishSnapshot(nextClassWidget, withPalette(classSnapshot)),
+    publishSnapshot(scheduleWidget, withPalette(buildScheduleWidgetSnapshot({ activities, showDetails }))),
+    !registry.error && publishSnapshot(calendarWidget, withPalette(buildCalendarWidgetWindow({ activities, events, birthdays, categories }))),
   ];
   if (results.some((value) => !value)) throw new Error('snapshot-refresh-failed');
 }
@@ -50,9 +52,11 @@ async function executeHeadlessAction(taskData) {
   if (!action) return { ok: false, error: 'invalid-action' };
 
   let activities = await loadJSONStrict(KEYS.activities);
-  const [events, birthdays, settings] = await Promise.all([
+  const [events, birthdays, settings, accentId, surfaceId] = await Promise.all([
     loadJSONStrict(KEYS.events), loadJSONStrict(KEYS.birthdays), loadValue(KEYS.settings, {}),
+    loadValue(KEYS.accent, null), loadValue(KEYS.surface, null),
   ]);
+  const palette = buildWidgetPalette(surfaceId, accentId);
   const repository = routineStore;
   const hydrated = await repository.hydrate();
   if (!hydrated.ok) return { ok: false, error: hydrated.error };
@@ -83,6 +87,7 @@ async function executeHeadlessAction(taskData) {
       events,
       birthdays,
       showDetails: settings?.scheduleWidgetShowDetails === true,
+      palette,
     }),
   });
   const result = await coordinator.dispatch(action);
@@ -94,6 +99,7 @@ async function executeHeadlessAction(taskData) {
       birthdays,
       showDetails: settings?.scheduleWidgetShowDetails === true,
       actionError: result.error,
+      palette,
     }).catch(() => undefined);
   }
   return result;
