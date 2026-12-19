@@ -106,7 +106,7 @@ const styles = themedStyles({
   },
   pressed: { opacity: 0.72, transform: [{ scale: 0.98 }] },
   iconWrap: { width: 48, height: 30, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
-  iconWrapActive: { backgroundColor: colors.selectedSurface },
+  iconWrapActive: { backgroundColor: 'transparent' },
   label: {
     ...typography.tab,
     color: colors.textSecondary,

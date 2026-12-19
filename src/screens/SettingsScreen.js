@@ -305,12 +305,17 @@ export default function SettingsScreen({ navigation }) {
 
   useEffect(() => {
     let alive = true;
-    (async () => {
-      const label = await describeCapability();
+    const load = async (refresh) => {
+      const label = await describeCapability({ refresh });
       if (alive) setPrivacyLabel(label);
-    })();
+    };
+    load(false);
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') load(true);
+    });
     return () => {
       alive = false;
+      subscription.remove();
     };
   }, []);
 
