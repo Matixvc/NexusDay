@@ -5,12 +5,15 @@ const vm = require('node:vm');
 const babel = require('@babel/core');
 const { test } = require('node:test');
 
+const projectRoot = path.resolve(__dirname, '..');
+const expoBabelPreset = require(path.join(projectRoot, 'node_modules/expo/node_modules/babel-preset-expo'));
+
 // Execute the actual Expo-serialized function without module closures, as the
 // native widget runtime does. This verifies JS execution, not Android layout.
 function loadWidget(name) {
   let widget;
   const filename = path.join(__dirname, '../src/widgets', `${name}.js`);
-  const { code } = babel.transformFileSync(filename, { babelrc: false, configFile: false, presets: ['babel-preset-expo'] });
+  const { code } = babel.transformFileSync(filename, { babelrc: false, configFile: false, presets: [expoBabelPreset] });
   vm.runInNewContext(code, { exports: {}, require: (id) => id === 'expo-widgets'
     ? { createWidget: (name, source, initial) => { widget = { name, source, initial }; return widget; } } : {} });
   const source = fs.readFileSync(filename, 'utf8');
@@ -31,6 +34,13 @@ for (const name of ['CalendarWidget', 'StickyNoteWidget', 'DayWidget', 'Routines
     }
   });
 }
+
+test('widget serialized source does not reference Babel runtime helpers', () => {
+  const helperPattern = /@babel\/runtime\/helpers\/|_(?:slicedToArray|toConsumableArray|objectSpread(?:[0-9]+)?|objectWithoutProperties|defineProperty|asyncToGenerator|classCallCheck|createClass|inherits|possibleConstructorReturn|unsupportedIterableToArray|arrayLikeToArray)\b/;
+  for (const name of ['CalendarWidget', 'StickyNoteWidget', 'DayWidget', 'RoutinesWidget', 'NextClassWidget', 'NotesWidget', 'QuickNoteWidget', 'ScheduleWidget']) {
+    assert.doesNotMatch(loadWidget(name).source, helperPattern, `${name} must not depend on Babel runtime helpers`);
+  }
+});
 
 module.exports = { loadWidget };
 
