@@ -62,7 +62,7 @@ test('notes tolerates malformed pages and calendar provides an empty agenda', ()
   assert.ok(notes.render({ ...notes.initial, pages: [{ invalid: true }], page: -4 }, {}).type);
   assert.ok(notes.render({ ...notes.initial, pages: [[null, { id: 'long', title: 'Long title '.repeat(50) }]], page: Infinity }, {}).type);
   const calendar = loadWidget('CalendarWidget');
-  assert.match(JSON.stringify(calendar.render(calendar.initial, { widgetSize: { width: 280, height: 240 } })), /Sin actividades este día/);
+  assert.match(JSON.stringify(calendar.render(calendar.initial, { colorScheme: 'dark' })), /Sin eventos/);
 });
 
 test('day shows the next activity and pending summary', () => {
@@ -156,23 +156,48 @@ function nodes(tree) {
   if (Array.isArray(tree)) return tree.flatMap(nodes);
   return [tree, ...nodes(tree.children)];
 }
-const environment = { colorScheme: 'light', widgetSize: { width: 360, height: 480 } };
-test('calendar: month navigation, selected-day agenda, today and create action', () => {
+const environment = { colorScheme: 'light' };
+test('calendar: day navigation, agenda, today and create action', () => {
+  const source = fs.readFileSync(path.join(__dirname, '../src/widgets/CalendarWidget.js'), 'utf8');
+  assert.doesNotMatch(source, /environment\?\.widgetSize|environment\.widgetSize/, 'CalendarWidget must not read widgetSize');
   const widget = loadWidget('CalendarWidget');
-  const months = [0, 1, 2].map(index => ({ monthLabel: `Month ${index}`, selectedDateKey: `2026-12-0${index + 1}`, todayDateKey: '2026-12-02', cells: [{ dateKey: '2026-12-04', day: 4, inMonth: true, markers: ['events'], agenda: [{ id: 'event', kind: 'event', time: '10:00', title: 'Fixture' }] }], agenda: [] }));
-  let props = { ...widget.initial, ...months[1], months, monthIndex: 1 };
+  const months = [0, 1, 2].map(index => ({
+    monthLabel: `Month ${index}`,
+    selectedDateKey: `2026-12-0${index + 1}`,
+    todayDateKey: '2026-12-02',
+    cells: [
+      { dateKey: '2026-12-01', day: 1, inMonth: true, agenda: [] },
+      { dateKey: '2026-12-02', day: 2, inMonth: true, agenda: [] },
+      { dateKey: '2026-12-03', day: 3, inMonth: true, agenda: [{ id: 'event', kind: 'event', time: '10:00', title: 'Fixture' }] },
+      { dateKey: '2026-12-04', day: 4, inMonth: true, agenda: [] },
+    ],
+    agenda: [],
+  }));
+  let props = { ...widget.initial, ...months[1], months, selectedDateKey: '2026-12-02', todayDateKey: '2026-12-02' };
   let tree = nodes(widget.render(props, environment));
-  const buttons = tree.filter(node => node.type === 'TextButton');
-  props = buttons[1].onClick();
-  assert.equal(props.monthIndex, 2);
-  tree = nodes(widget.render(props, environment));
-  assert.equal(tree.filter(node => node.type === 'TextButton')[1].enabled, false);
-  props = tree.find(node => node.type === 'TextButton' && nodes(node).some(child => child.children?.includes?.(4))).onClick();
-  assert.equal(props.selectedDateKey, '2026-12-04');
+  const previous = tree.find(node => node.type === 'TextButton' && nodes(node).some(child => child.children === '‹'));
+  const next = tree.find(node => node.type === 'TextButton' && nodes(node).some(child => child.children === '›'));
+  assert.equal(previous.onClick().selectedDateKey, '2026-12-01');
+  props = next.onClick();
+  assert.equal(props.selectedDateKey, '2026-12-03');
   assert.equal(props.agenda[0].id, 'event');
   tree = nodes(widget.render(props, environment));
-  assert.ok(tree.some(node => node.target === 'nexopen|calendar|create-2026-12-04'));
-  assert.equal(tree.find(node => node.type === 'TextButton' && nodes(node).some(child => child.children === 'Hoy')).onClick().monthIndex, 1);
+  assert.ok(tree.some(node => node.target === 'nexopen|calendar|2026-12-03'));
+  assert.ok(tree.some(node => node.target === 'nexopen|calendar|create-2026-12-03'));
+  const today = tree.find(node => node.type === 'TextButton' && nodes(node).some(child => child.children === 'Hoy')).onClick();
+  assert.equal(today.selectedDateKey, '2026-12-02');
+
+  const stale = nodes(widget.render({ ...props, selectedDateKey: '2026-11-30' }, environment));
+  assert.ok(stale.some(node => node.target === 'nexopen|calendar|2026-12-02'));
+  assert.ok(stale.some(node => node.type === 'Text' && node.children?.includes?.('Sin eventos')));
+
+  const error = nodes(widget.render({ ...props, status: 'error' }, environment));
+  assert.ok(error.some(node => node.type === 'Text' && node.children === 'Error · No se pudo actualizar'));
+  const empty = nodes(widget.render({ ...props, status: 'empty', selectedDateKey: '2026-12-02', agenda: [] }, environment));
+  assert.ok(empty.some(node => node.type === 'Text' && node.children?.includes?.('Sin eventos')));
+  for (const tree of [nodes(widget.render(props, environment)), error, empty]) {
+    for (const text of tree.filter(node => node.type === 'Text')) assert.ok(text.fontSize >= 11);
+  }
 });
 
 test('notes: group pagination and private rendering never shows a supplied private excerpt', () => {
