@@ -67,6 +67,31 @@ test('sticky private state never renders even a supplied private title', () => {
   assert.doesNotMatch(JSON.stringify(widget.render({ ...widget.initial, status: 'private', title: 'PRIVATE_TITLE', text: 'PRIVATE_BODY' }, {})), /PRIVATE_TITLE|PRIVATE_BODY/);
 });
 
+test('Notes and Sticky fixed layouts use no widgetSize and keep minimum text', () => {
+  for (const name of ['NotesWidget', 'StickyNoteWidget']) {
+    const source = fs.readFileSync(path.join(__dirname, '../src/widgets', `${name}.js`), 'utf8');
+    assert.doesNotMatch(source, /environment\?\.widgetSize|environment\.widgetSize/, `${name} must not read widgetSize`);
+  }
+
+  const notes = loadWidget('NotesWidget');
+  for (const props of [
+    { ...notes.initial, status: 'empty', pages: [], items: [] },
+    { ...notes.initial, status: 'ready', pages: [[{ id: 'one', title: 'Fixture', excerpt: 'Texto visible' }]], page: 0 },
+  ]) {
+    const tree = nodes(notes.render(props, { colorScheme: 'light' }));
+    for (const text of tree.filter(node => node.type === 'Text')) assert.ok(text.fontSize >= 11);
+  }
+
+  const sticky = loadWidget('StickyNoteWidget');
+  for (const props of [
+    { ...sticky.initial, status: 'empty', source: 'independent' },
+    { ...sticky.initial, status: 'ready', source: 'note', noteId: 'note', title: 'Fixture', text: 'Texto visible' },
+  ]) {
+    const tree = nodes(sticky.render(props, { colorScheme: 'dark' }));
+    for (const text of tree.filter(node => node.type === 'Text')) assert.ok(text.fontSize >= 11);
+  }
+});
+
 test('notes tolerates malformed pages and calendar provides an empty agenda', () => {
   const notes = loadWidget('NotesWidget');
   assert.ok(notes.render({ ...notes.initial, pages: [{ invalid: true }], page: -4 }, {}).type);
@@ -212,11 +237,21 @@ test('calendar: day navigation, agenda, today and create action', () => {
 
 test('notes: group pagination and private rendering never shows a supplied private excerpt', () => {
   const widget = loadWidget('NotesWidget');
-  const props = { ...widget.initial, pages: [[{ id: 'one', title: 'First' }], [{ id: 'two', title: 'Private', private: true, excerpt: 'SECRET' }]], pageCount: 2 };
+  const props = { ...widget.initial, pages: [
+    [{ id: 'one', title: 'First' }],
+    [{ id: 'public', title: 'Public', excerpt: 'Visible' }, { id: 'two', title: 'Private', private: true, excerpt: 'SECRET' }],
+  ], page: 0, pageCount: 2 };
   const tree = nodes(widget.render(props, environment));
-  const next = tree.find(node => node.type === 'TextButton' && node.onClick).onClick();
+  const next = tree.find(node => node.type === 'TextButton' && nodes(node).some(child => child.children === '›')).onClick();
   assert.equal(next.page, 1);
-  assert.doesNotMatch(JSON.stringify(widget.render(next, environment)), /SECRET/);
+  const nextTree = nodes(widget.render(next, environment));
+  assert.doesNotMatch(JSON.stringify(nextTree), /SECRET/);
+  const previous = nextTree.find(node => node.type === 'TextButton' && nodes(node).some(child => child.children === '‹')).onClick();
+  assert.equal(previous.page, 0);
+  const first = nodes(widget.render({ ...props, page: 0 }, environment));
+  assert.equal(first.find(node => node.type === 'TextButton' && nodes(node).some(child => child.children === '‹')).enabled, false);
+  const last = nodes(widget.render({ ...props, page: 1 }, environment));
+  assert.equal(last.find(node => node.type === 'TextButton' && nodes(node).some(child => child.children === '›')).enabled, false);
 });
 
 test('class suspension requires confirmation and does not optimistically complete', () => {
