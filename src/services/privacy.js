@@ -113,8 +113,8 @@ export function describePrivacyFailure(reason) {
 }
 
 /** Short label for the Settings row ("Huella / Rostro", "PIN del teléfono", …). */
-export async function describeCapability() {
-  const capability = await getCapability();
+export async function describeCapability({ refresh = false } = {}) {
+  const capability = await getCapability({ refresh });
   if (capability.available) return `Activo · ${capability.label}`;
   if (capability.reason === 'not-enrolled') return 'Sin datos biométricos · usará el PIN';
   if (capability.reason === 'unsupported' || capability.reason === 'missing-native-module') {
