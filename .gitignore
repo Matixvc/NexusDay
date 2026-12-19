@@ -29,6 +29,9 @@ npm-debug.*
 yarn-debug.*
 yarn-error.*
 
+# Local NexusDay audit logs, synthetic benchmarks and export directories (retain on disk)
+/.tmp-nex-*
+
 # macOS
 .DS_Store
 *.pem

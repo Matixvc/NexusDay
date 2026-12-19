@@ -1,0 +1,10 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const root = path.resolve(__dirname, '..'); require('./helpers/register-source.cjs');
+const { buildCalendarWidgetSnapshot, getCalendarWidgetSnapshotView } = require('../src/services/calendarWidgetSnapshot');
+const now = new Date(2026, 10, 25, 9, 15);
+const value = buildCalendarWidgetSnapshot({ now, activities: [{ day: 2, start: '08:00', end: '09:00', suspended: {} }, { day: 2, start: '10:00', end: '11:00', suspended: { '2026-11-25': true } }], events: [{ dateKey: '2026-11-25', time: '12:00', title: 'Privado' }], birthdays: [{ dateKey: '2000-11-25', time: '09:00', name: 'Privado' }] });
+assert.equal(value.dateKey, '2026-11-25'); assert.equal(value.nextEvent.time, '12:00'); assert.equal(value.activityCount, 2); assert.equal(value.birthdayPresent, true); assert.equal(value.nextEvent.title, null);
+assert.equal(buildCalendarWidgetSnapshot({ now }).status, 'empty'); assert.equal(getCalendarWidgetSnapshotView(value, new Date(2026, 10, 26)).status, 'stale'); assert.match(fs.readFileSync(path.join(root, 'app.json'), 'utf8'), /"name": "CalendarWidget"/);
+console.log('calendar-widget-smoke-test: calendario, privacidad y stale verificados');

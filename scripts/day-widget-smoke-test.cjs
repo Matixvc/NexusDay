@@ -1,0 +1,12 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const root = path.resolve(__dirname, '..');
+require('./helpers/register-source.cjs');
+const { buildDayWidgetSnapshot, getDayWidgetSnapshotView } = require('../src/services/dayWidgetSnapshot');
+const now = new Date(2026, 10, 25, 9, 15);
+const snapshot = buildDayWidgetSnapshot({ now, activities: [{ day: 2, start: '10:00', end: '11:00', title: 'Privada' }], routines: [{ enabled: true, weekdays: [2], completedDates: [] }], events: [{ dateKey: '2026-11-25', time: '12:00', title: 'Secreto' }] });
+assert.equal(snapshot.dateKey, '2026-11-25'); assert.equal(snapshot.nextClass.start, '10:00'); assert.equal(snapshot.pendingRoutineCount, 1); assert.equal(snapshot.nextEvent.time, '12:00'); assert.equal(snapshot.nextClass.title, null); assert.equal(snapshot.nextEvent.title, null);
+assert.equal(buildDayWidgetSnapshot({ now }).status, 'empty'); assert.equal(getDayWidgetSnapshotView(snapshot, new Date(2026, 10, 26)).status, 'stale');
+assert.match(fs.readFileSync(path.join(root, 'app.json'), 'utf8'), /"name": "DayWidget"/);
+console.log('day-widget-smoke-test: 9 assertions passed');

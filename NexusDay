@@ -1,0 +1,19 @@
+warning: in the working copy of 'scripts/theme-smoke-test.cjs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'scripts/visual-foundations-smoke-test.cjs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/screens/NexAiPreviewScreen.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/screens/RoutinesScreen.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/screens/home/DaySections.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/theme/surfaces.js', LF will be replaced by CRLF the next time Git touches it
+M	scripts/theme-smoke-test.cjs
+M	scripts/visual-foundations-smoke-test.cjs
+M	src/components/ui/primitives.js
+M	src/hooks/useFonts.js
+M	src/screens/CalendarScreen.js
+M	src/screens/HomeScreen.js
+M	src/screens/NexAiPreviewScreen.js
+M	src/screens/NotesScreen.js
+M	src/screens/RoutinesScreen.js
+M	src/screens/ScheduleScreen.js
+M	src/screens/home/DaySections.js
+M	src/theme/surfaces.js
+M	src/theme/theme.js
