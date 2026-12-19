@@ -17,6 +17,7 @@ import { useFonts } from './src/hooks/useFonts';
 import ScheduleWidgetSync from './src/components/ScheduleWidgetSync';
 import { BrandMark } from './src/components/ui/BrandMark';
 import { acknowledge, subscribe } from './src/services/storageErrors';
+import ErrorBoundary from './src/components/ErrorBoundary';
 
 // Expo Widgets is intentionally unavailable in Expo Go. Loading it behind a guard preserves
 // the regular app preview while a native development build registers the Android provider.
@@ -90,18 +91,20 @@ export default function App() {
     );
   }
 
-  return (
-    <SafeAreaProvider>
-      <ThemeProvider>
-        <AppDataProvider>
-          <ScheduleWidgetSync />
-          <SwipeLockProvider>
-            <AppStatusBar />
-            <AppShell />
-          </SwipeLockProvider>
-        </AppDataProvider>
-      </ThemeProvider>
-    </SafeAreaProvider>
+    return (
+    <ErrorBoundary>
+      <SafeAreaProvider>
+        <ThemeProvider>
+          <AppDataProvider>
+            <ScheduleWidgetSync />
+            <SwipeLockProvider>
+              <AppStatusBar />
+              <AppShell />
+            </SwipeLockProvider>
+          </AppDataProvider>
+        </ThemeProvider>
+      </SafeAreaProvider>
+    </ErrorBoundary>
   );
 }
 

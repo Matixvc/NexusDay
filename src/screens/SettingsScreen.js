@@ -70,7 +70,7 @@ const NEX_LOCAL_PRIVACY = require('../../assets/nex/u11/settings/local-privacy.j
 
 
 function permissionPill(permission, labels) {
-  if (!permission) return <Pill label="Consultando⬦" />;
+  if (!permission) return <Pill label="Consultando…" />;
   if (permission.status === 'unknown') return <Pill label="Sin consultar" />;
   if (permission.status === 'unsupported') return <Pill label="No disponible" />;
   const tone = PERMISSION_TONE[permission.status] || 'warning';
@@ -238,7 +238,7 @@ export default function SettingsScreen({ navigation }) {
   ]);
 
   // What the phone can authenticate with (biometric enrolled or device passcode only).
-  const [privacyLabel, setPrivacyLabel] = useState('Consultando⬦');
+  const [privacyLabel, setPrivacyLabel] = useState('Consultando…');
   const [privacyNotice, setPrivacyNotice] = useState(null);
 
 
@@ -341,7 +341,7 @@ export default function SettingsScreen({ navigation }) {
       onAuthorized: async () => { persistence = await updateSettings({ privacyEnabled: value }); },
     });
     if (!result.ok) setPrivacyNotice(describePrivacyFailure(result.reason));
-    else if (!persistence?.ok) setPrivacyNotice('No se pudo guardar el cambio de privacidad. La opciÃ³n anterior sigue activa.');
+    else if (!persistence?.ok) setPrivacyNotice('No se pudo guardar el cambio de privacidad. La opción anterior sigue activa.');
     else setPrivacyNotice(null);
   };
 
